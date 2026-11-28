@@ -18,7 +18,6 @@ public class EntityRenderPass extends RenderPass {
   private static final DungeonLogger LOGGER = DungeonLogger.getLogger(EntityRenderPass.class);
 
   private final EntityVisibilityChecker visibilityChecker;
-  private RenderContext renderContext;
 
   // Entities on these layers stand on the floor: they get a contact shadow and raise dust.
   private static final int[] GROUNDED_DEPTHS = {
@@ -36,13 +35,12 @@ public class EntityRenderPass extends RenderPass {
    */
   @Override
   public void render(RenderContext renderContext) {
-    this.renderContext = renderContext;
     for (List<Entity> group : renderContext.sortedEntities().values()) {
       for (Entity entity : group) {
         DSData dsd = DSData.build(entity);
         renderContext.atmosphereRenderer().addEntity(entity, dsd.dc(), dsd.pc(), isGrounded(dsd.dc()));
         if (visibilityChecker.shouldDraw(dsd) && dsd.dc().shaders().hasEnabledShaders()) {
-          processShaderPassesSingleEntity(dsd);
+          processShaderPassesSingleEntity(dsd, renderContext);
         }
       }
     }
@@ -60,7 +58,7 @@ public class EntityRenderPass extends RenderPass {
    *
    * @param dsd the data record of the entity to process
    */
-  private void processShaderPassesSingleEntity(final DSData dsd) {
+  private void processShaderPassesSingleEntity(final DSData dsd, RenderContext renderContext) {
     // The outline is drawn over the lit scene, see drawOverlays.
     drawOutlines(dsd.dc().shaders(), false);
     FrameBuffer generated = processShaders(dsd.dc().getSprite(), dsd.dc().shaders(), dsd.pc());
