@@ -16,12 +16,18 @@ import engine.utils.logging.DungeonLogger;
 public class EntityRenderPass extends RenderPass {
 
   private static final DungeonLogger LOGGER = DungeonLogger.getLogger(EntityRenderPass.class);
+
+  private final EntityVisibilityChecker visibilityChecker;
   private RenderContext renderContext;
 
   // Entities on these layers stand on the floor: they get a contact shadow and raise dust.
   private static final int[] GROUNDED_DEPTHS = {
     DepthLayer.Normal.depth(), DepthLayer.Player.depth()
   };
+
+  public EntityRenderPass(EntityVisibilityChecker visibilityChecker) {
+    this.visibilityChecker = visibilityChecker;
+  }
 
   /**
    * Pass 1: Hands every entity to the atmosphere and renders entities that require shader
@@ -35,17 +41,11 @@ public class EntityRenderPass extends RenderPass {
       for (Entity entity : group) {
         DSData dsd = DSData.build(entity);
         renderContext.atmosphereRenderer().addEntity(entity, dsd.dc(), dsd.pc(), isGrounded(dsd.dc()));
-        if (shouldDraw(dsd) && dsd.dc().shaders().hasEnabledShaders()) {
+        if (visibilityChecker.shouldDraw(dsd) && dsd.dc().shaders().hasEnabledShaders()) {
           processShaderPassesSingleEntity(dsd);
         }
       }
     }
-  }
-
-  private boolean shouldDraw(DSData data) {
-    // Dummy Method
-    // TODO: Sollte entfernt und für die ganze RenderingPipeline sichtbar gemacht werden
-    return true;
   }
 
   private static boolean isGrounded(DrawComponent dc) {
