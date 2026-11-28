@@ -24,7 +24,7 @@ import engine.input.CursorUtils;
 import engine.rendering.AtmosphereRenderer;
 import engine.rendering.EmissiveSprites;
 import engine.rendering.WorldOverlay;
-import engine.rendering.renderingPipeline.DSData;
+import engine.rendering.renderingPipeline.entities.DSData;
 import engine.utils.Point;
 import engine.utils.Rectangle;
 import engine.utils.Vector2;

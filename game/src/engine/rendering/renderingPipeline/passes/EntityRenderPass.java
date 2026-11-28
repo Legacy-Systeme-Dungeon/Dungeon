@@ -1,9 +1,13 @@
-package engine.rendering.renderingPipeline;
+package engine.rendering.renderingPipeline.passes;
 
 import com.badlogic.gdx.graphics.glutils.FrameBuffer;
 
 import engine.Entity;
 import engine.components.DrawComponent;
+import engine.rendering.renderingPipeline.entities.DSData;
+import engine.rendering.renderingPipeline.entities.EntityVisibilityChecker;
+import engine.rendering.renderingPipeline.RenderContext;
+import engine.rendering.renderingPipeline.RenderPass;
 import engine.utils.components.draw.DepthLayer;
 import engine.utils.components.draw.shader.AbstractShader;
 import engine.utils.components.draw.shader.OutlineShader;

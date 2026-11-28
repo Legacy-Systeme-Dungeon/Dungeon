@@ -1,4 +1,4 @@
-package engine.rendering.renderingPipeline;
+package engine.rendering.renderingPipeline.entities;
 
 import engine.Game;
 import engine.components.DrawComponent;

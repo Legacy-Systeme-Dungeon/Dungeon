@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.glutils.FrameBuffer;
 import com.badlogic.gdx.math.Matrix4;
 import engine.Entity;
 import engine.rendering.AtmosphereRenderer;
+import engine.rendering.renderingPipeline.entities.DSData;
 import engine.utils.components.draw.FrameBufferPool;
 import engine.utils.components.draw.shader.ShaderList;
 
