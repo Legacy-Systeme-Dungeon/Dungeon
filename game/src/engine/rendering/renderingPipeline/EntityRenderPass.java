@@ -1,10 +1,56 @@
 package engine.rendering.renderingPipeline;
 
+import com.badlogic.gdx.graphics.glutils.FrameBuffer;
+import engine.components.DrawComponent;
+import engine.utils.components.draw.DepthLayer;
+import engine.utils.components.draw.shader.AbstractShader;
+import engine.utils.components.draw.shader.OutlineShader;
+import engine.utils.components.draw.shader.ShaderList;
+
+import engine.utils.logging.DungeonLogger;
+
 public class EntityRenderPass extends RenderPass {
+
+  private static final DungeonLogger LOGGER = DungeonLogger.getLogger(EntityRenderPass.class);
+  private RenderContext renderContext;
+
+  // Entities on these layers stand on the floor: they get a contact shadow and raise dust.
+  private static final int[] GROUNDED_DEPTHS = {
+    DepthLayer.Normal.depth(), DepthLayer.Player.depth()
+  };
 
   @Override
   public void render(RenderContext renderContext) {
     // TODO
   }
 
+  private static boolean isGrounded(DrawComponent dc) {
+    for (int depth : GROUNDED_DEPTHS) {
+      if (dc.depth() == depth) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Processes the shader passes for a single entity by rendering to FBOs using ping-ponging.
+   *
+   * @param dsd the data record of the entity to process
+   */
+  private void processShaderPassesSingleEntity(final DSData dsd) {
+    // The outline is drawn over the lit scene, see drawOverlays.
+    drawOutlines(dsd.dc().shaders(), false);
+    FrameBuffer generated = processShaders(dsd.dc().getSprite(), dsd.dc().shaders(), dsd.pc());
+    drawOutlines(dsd.dc().shaders(), true);
+    FrameBuffer oldFbo = renderContext.entityFboCache().put(dsd.e(), generated);
+    if (oldFbo != null) {
+      LOGGER.warn("Entity FBO cache overwrite for entity: " + dsd.e());
+      renderContext.FBO_POOL().free(oldFbo);
+    }
+  }
+
+  private static void drawOutlines(ShaderList shaders, boolean draw) {
+    for (AbstractShader shader : shaders.getEnabledSorted()) {
+      if (shader instanceof OutlineShader outline) outline.drawsOutline(draw);
+    }
+  }
 }
