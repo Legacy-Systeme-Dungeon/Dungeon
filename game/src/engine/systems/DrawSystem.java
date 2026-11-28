@@ -24,10 +24,10 @@ import engine.input.CursorUtils;
 import engine.rendering.AtmosphereRenderer;
 import engine.rendering.EmissiveSprites;
 import engine.rendering.WorldOverlay;
+import engine.rendering.renderingPipeline.DSData;
 import engine.utils.Point;
 import engine.utils.Rectangle;
 import engine.utils.Vector2;
-import engine.utils.components.MissingComponentException;
 import engine.utils.components.draw.BlendUtils;
 import engine.utils.components.draw.ColorUtils;
 import engine.utils.components.draw.DepthLayer;
@@ -150,7 +150,7 @@ public final class DrawSystem extends System implements Disposable {
   private void onEntityChanged(Entity changed, boolean added) {
     if (changed.fetch(DrawComponent.class).isEmpty()) return;
     DSData data = DSData.build(changed);
-    int depth = data.dc.depth();
+    int depth = data.dc().depth();
     List<Entity> entitiesAtDepth = sortedEntities.get(depth);
 
     if (entitiesAtDepth == null) {
@@ -185,8 +185,8 @@ public final class DrawSystem extends System implements Disposable {
   public void changeEntityDepth(Entity entity, int depth) {
     DSData data = DSData.build(entity);
 
-    int oldDepth = data.dc.depth();
-    data.dc.depth(depth);
+    int oldDepth = data.dc().depth();
+    data.dc().depth(depth);
 
     List<Entity> oldGroup = sortedEntities.get(oldDepth);
     if (oldGroup != null) {
@@ -196,7 +196,7 @@ public final class DrawSystem extends System implements Disposable {
       }
     }
 
-    List<Entity> entitiesAtDepth = sortedEntities.computeIfAbsent(depth, k -> new ArrayList<>());
+    List<Entity> entitiesAtDepth = sortedEntities.computeIfAbsent(depth, _ -> new ArrayList<>());
     entitiesAtDepth.add(entity);
   }
 
@@ -310,7 +310,7 @@ public final class DrawSystem extends System implements Disposable {
    */
   @Override
   public void execute() {
-    filteredEntityStream().map(DSData::build).forEach(dsd -> dsd.dc.update());
+    filteredEntityStream().map(DSData::build).forEach(dsd -> dsd.dc().update());
 
     if (stableWidth == -1) {
       stableWidth = Game.windowWidth();
@@ -408,7 +408,7 @@ public final class DrawSystem extends System implements Disposable {
               .map(DSData::build)
               .sorted(
                   Comparator.comparingDouble(
-                      (DSData d) -> -(EntityUtils.getPosition(d.e).y() + d.dc.sortOffset())))
+                      (DSData d) -> -(EntityUtils.getPosition(d.e()).y() + d.dc().sortOffset())))
               .filter(this::shouldDraw)
               .toList();
 
@@ -452,7 +452,7 @@ public final class DrawSystem extends System implements Disposable {
 
     // 4. Atmosphere, 5. Post-Processing Pass (Scene Shaders) on the lit scene & Screen Final Draw
     Optional<FrameBuffer> emissive =
-        drawn.stream().anyMatch(d -> EmissiveSprites.mask(d.dc).isPresent())
+        drawn.stream().anyMatch(d -> EmissiveSprites.mask(d.dc()).isPresent())
             ? Optional.of(
                 drawToIntermediateFbo(() -> drawEmissive(drawn), null, sceneWidth, sceneHeight))
             : Optional.empty();
@@ -576,8 +576,8 @@ public final class DrawSystem extends System implements Disposable {
     for (List<Entity> group : sortedEntities.values()) {
       for (Entity entity : group) {
         DSData dsd = DSData.build(entity);
-        atmosphere.addEntity(entity, dsd.dc, dsd.pc, isGrounded(dsd.dc));
-        if (shouldDraw(dsd) && dsd.dc.shaders().hasEnabledShaders()) {
+        atmosphere.addEntity(entity, dsd.dc(), dsd.pc(), isGrounded(dsd.dc()));
+        if (shouldDraw(dsd) && dsd.dc().shaders().hasEnabledShaders()) {
           processShaderPassesSingleEntity(dsd);
         }
       }
@@ -591,12 +591,12 @@ public final class DrawSystem extends System implements Disposable {
    */
   private void processShaderPassesSingleEntity(final DSData dsd) {
     // The outline is drawn over the lit scene, see drawOverlays.
-    drawOutlines(dsd.dc.shaders(), false);
-    FrameBuffer generated = processShaders(dsd.dc.getSprite(), dsd.dc.shaders(), dsd.pc);
-    drawOutlines(dsd.dc.shaders(), true);
-    FrameBuffer oldFbo = entityFboCache.put(dsd.e, generated);
+    drawOutlines(dsd.dc().shaders(), false);
+    FrameBuffer generated = processShaders(dsd.dc().getSprite(), dsd.dc().shaders(), dsd.pc());
+    drawOutlines(dsd.dc().shaders(), true);
+    FrameBuffer oldFbo = entityFboCache.put(dsd.e(), generated);
     if (oldFbo != null) {
-      LOGGER.warn("Entity FBO cache overwrite for entity: " + dsd.e);
+      LOGGER.warn("Entity FBO cache overwrite for entity: " + dsd.e());
       FBO_POOL.free(oldFbo);
     }
   }
@@ -754,14 +754,15 @@ public final class DrawSystem extends System implements Disposable {
    * @param dsd the data record of the entity to draw
    */
   private void drawFinal(final DSData dsd) {
-    FrameBuffer finalFbo = entityFboCache.get(dsd.e);
+    FrameBuffer finalFbo = entityFboCache.get(dsd.e()
+    );
 
     if (finalFbo != null) {
       drawShaded(dsd, finalFbo);
       // An outlined sprite is kept to cut it out of its outline, see drawOverlays.
-      if (hasOutline(dsd.dc.shaders())) outlined.put(dsd, finalFbo);
+      if (hasOutline(dsd.dc().shaders())) outlined.put(dsd, finalFbo);
       else FBO_POOL.free(finalFbo);
-      entityFboCache.remove(dsd.e);
+      entityFboCache.remove(dsd.e());
     } else {
       draw(dsd);
     }
@@ -776,12 +777,12 @@ public final class DrawSystem extends System implements Disposable {
   private void drawShaded(final DSData dsd, final FrameBuffer shaded) {
     Texture fboTexture = shaded.getColorBufferTexture();
 
-    float worldWidth = dsd.dc.getWidth();
-    float worldHeight = dsd.dc.getHeight();
+    float worldWidth = dsd.dc().getWidth();
+    float worldHeight = dsd.dc().getHeight();
 
-    float padding = dsd.dc.shaders().getTotalPadding();
-    float paddingX = padding / dsd.dc.getSpriteWidth();
-    float paddingY = padding / dsd.dc.getSpriteHeight();
+    float padding = dsd.dc().shaders().getTotalPadding();
+    float paddingX = padding / dsd.dc().getSpriteWidth();
+    float paddingY = padding / dsd.dc().getSpriteHeight();
 
     // Final world size includes padding on all sides
     Vector2 finalWorldSize =
@@ -792,13 +793,13 @@ public final class DrawSystem extends System implements Disposable {
     // passed directly to the draw method. Thus, we need to factor it in here to offset the
     // padding.
     Point offsetPosition =
-        dsd.pc
+        dsd.pc()
             .position()
             .translate(
-                -paddingX * dsd.pc.scale().x() * worldWidth,
-                -paddingY * dsd.pc.scale().y() * worldHeight);
+                -paddingX * dsd.pc().scale().x() * worldWidth,
+                -paddingY * dsd.pc().scale().y() * worldHeight);
 
-    DrawConfig conf = makeConfig(dsd, finalWorldSize, dsd.pc.scale());
+    DrawConfig conf = makeConfig(dsd, finalWorldSize, dsd.pc().scale());
     draw(offsetPosition, fboTexture, conf);
   }
 
@@ -838,10 +839,10 @@ public final class DrawSystem extends System implements Disposable {
   }
 
   private void draw(final DSData dsd) {
-    Sprite sprite = dsd.dc.getSprite();
+    Sprite sprite = dsd.dc().getSprite();
     DrawConfig conf =
-        makeConfig(dsd, Vector2.of(dsd.dc.getWidth(), dsd.dc.getHeight()), dsd.pc.scale());
-    draw(dsd.pc.position(), sprite, conf);
+        makeConfig(dsd, Vector2.of(dsd.dc().getWidth(), dsd.dc().getHeight()), dsd.pc().scale());
+    draw(dsd.pc().position(), sprite, conf);
   }
 
   /**
@@ -901,7 +902,7 @@ public final class DrawSystem extends System implements Disposable {
       return CameraSystem.getCameraWorldBounds();
     }
     return getFboWorldBounds(
-        dsd.pc.position(), dsd.pc.scale(), Vector2.of(dsd.dc.getWidth(), dsd.dc.getHeight()));
+        dsd.pc().position(), dsd.pc().scale(), Vector2.of(dsd.dc().getWidth(), dsd.dc().getHeight()));
   }
 
   private Rectangle getFboWorldBounds(Point pos, Vector2 scale, Vector2 size) {
@@ -917,9 +918,9 @@ public final class DrawSystem extends System implements Disposable {
         Vector2.ZERO,
         size,
         scale,
-        dsd.dc.tintColor(),
-        dsd.dc.currentAnimation().getConfig().mirrored(),
-        dsd.pc.rotation());
+        dsd.dc().tintColor(),
+        dsd.dc().currentAnimation().getConfig().mirrored(),
+        dsd.pc().rotation());
   }
 
   private Affine2 makeTransform(Point pos, DrawConfig cfg) {
@@ -957,7 +958,7 @@ public final class DrawSystem extends System implements Disposable {
     Map<DSData, FrameBuffer> outlines = new LinkedHashMap<>();
     outlined.forEach(
         (dsd, sprite) -> {
-          FrameBuffer outline = processShaders(dsd.dc.getSprite(), dsd.dc.shaders(), dsd.pc);
+          FrameBuffer outline = processShaders(dsd.dc().getSprite(), dsd.dc().shaders(), dsd.pc());
           cutOut(outline, sprite);
           FBO_POOL.free(sprite);
           outlines.put(dsd, outline);
@@ -1004,17 +1005,17 @@ public final class DrawSystem extends System implements Disposable {
         any = true;
         continue;
       }
-      float alpha = d.dc.tintColor() == -1 ? 1f : (d.dc.tintColor() & 0xFF) / 255f;
+      float alpha = d.dc().tintColor() == -1 ? 1f : (d.dc().tintColor() & 0xFF) / 255f;
       if (!any || alpha == 0) continue;
       batch().setBlendFunction(GL20.GL_ZERO, GL20.GL_ONE_MINUS_SRC_ALPHA);
       batch().setColor(1, 1, 1, alpha);
-      DrawConfig conf = makeConfig(d, Vector2.of(d.dc.getWidth(), d.dc.getHeight()), d.pc.scale());
+      DrawConfig conf = makeConfig(d, Vector2.of(d.dc().getWidth(), d.dc().getHeight()), d.pc().scale());
       batch()
           .draw(
-              d.dc.getSprite(),
+              d.dc().getSprite(),
               conf.size().x(),
               conf.size().y(),
-              makeTransform(d.pc.position(), conf));
+              makeTransform(d.pc().position(), conf));
     }
     BlendUtils.setBlending(batch());
     batch().setColor(Color.WHITE);
@@ -1084,7 +1085,7 @@ public final class DrawSystem extends System implements Disposable {
       group.stream()
           .map(DSData::build)
           .filter(this::shouldDraw)
-          .forEach(d -> atmosphere.drawShadow(batch(), d.dc, d.pc));
+          .forEach(d -> atmosphere.drawShadow(batch(), d.dc(), d.pc()));
     }
     atmosphere.drawGroundParticles(batch());
     atmosphere.drawWalls(batch(), secondsElapsed);
@@ -1099,12 +1100,12 @@ public final class DrawSystem extends System implements Disposable {
    */
   private void drawEmissive(List<DSData> drawn) {
     for (DSData d : drawn) {
-      Optional<Texture> mask = EmissiveSprites.mask(d.dc);
-      emissiveSprite.set(d.dc.getSprite());
+      Optional<Texture> mask = EmissiveSprites.mask(d.dc());
+      emissiveSprite.set(d.dc().getSprite());
       mask.ifPresent(emissiveSprite::setTexture);
-      DrawConfig conf = makeConfig(d, Vector2.of(d.dc.getWidth(), d.dc.getHeight()), d.pc.scale());
+      DrawConfig conf = makeConfig(d, Vector2.of(d.dc().getWidth(), d.dc().getHeight()), d.pc().scale());
       // Premultiplied: a half transparent sprite covers or glows half as much.
-      float alpha = d.dc.tintColor() == -1 ? 1f : (d.dc.tintColor() & 0xFF) / 255f;
+      float alpha = d.dc().tintColor() == -1 ? 1f : (d.dc().tintColor() & 0xFF) / 255f;
       float glow = mask.isPresent() ? alpha : 0f;
       batch().setColor(glow, glow, glow, alpha);
       batch()
@@ -1112,7 +1113,7 @@ public final class DrawSystem extends System implements Disposable {
               emissiveSprite,
               conf.size().x(),
               conf.size().y(),
-              makeTransform(d.pc.position(), conf));
+              makeTransform(d.pc().position(), conf));
     }
   }
 
@@ -1125,15 +1126,15 @@ public final class DrawSystem extends System implements Disposable {
   private void drawBases(List<DSData> drawn) {
     atmosphere.beginBases(batch());
     for (DSData d : drawn) {
-      if (d.dc.depth() <= DepthLayer.Level.depth() || (d.dc.tintColor() & 0xFF) == 0) continue;
-      atmosphere.baseColor(batch(), d.dc, d.pc, isUpright(d.dc));
-      DrawConfig conf = makeConfig(d, Vector2.of(d.dc.getWidth(), d.dc.getHeight()), d.pc.scale());
+      if (d.dc().depth() <= DepthLayer.Level.depth() || (d.dc().tintColor() & 0xFF) == 0) continue;
+      atmosphere.baseColor(batch(), d.dc(), d.pc(), isUpright(d.dc()));
+      DrawConfig conf = makeConfig(d, Vector2.of(d.dc().getWidth(), d.dc().getHeight()), d.pc().scale());
       batch()
           .draw(
-              d.dc.getSprite(),
+              d.dc().getSprite(),
               conf.size().x(),
               conf.size().y(),
-              makeTransform(d.pc.position(), conf));
+              makeTransform(d.pc().position(), conf));
     }
     atmosphere.endBases(batch());
   }
@@ -1163,22 +1164,22 @@ public final class DrawSystem extends System implements Disposable {
    * @see DrawComponent#isVisible()
    */
   private boolean shouldDraw(DSData data) {
-    if (!data.dc.isVisible()) {
+    if (!data.dc().isVisible()) {
       return false;
     }
 
     Rectangle cameraBounds = CameraSystem.getCameraWorldBounds();
 
-    Point pos = data.pc.position();
-    float width = data.dc.getWidth() * data.pc.scale().x();
-    float height = data.dc.getHeight() * data.pc.scale().y();
+    Point pos = data.pc().position();
+    float width = data.dc().getWidth() * data.pc().scale().x();
+    float height = data.dc().getHeight() * data.pc().scale().y();
     List<Point> corners =
         List.of(
             pos.translate(0, 0),
             pos.translate(width, 0),
             pos.translate(0, height),
             pos.translate(width, height));
-    Point entityCenter = EntityUtils.getPosition(data.e);
+    Point entityCenter = EntityUtils.getPosition(data.e());
 
     return Game.currentLevel()
         .map(
@@ -1211,23 +1212,5 @@ public final class DrawSystem extends System implements Disposable {
     return getInstance().shadersActiveLastFrame;
   }
 
-  public record DSData(Entity e, DrawComponent dc, PositionComponent pc) {
-    /**
-     * Builds the data record used by this system.
-     *
-     * @param entity The entity with a DrawComponent and a PositionComponent
-     * @return The data record
-     */
-    static DSData build(final Entity entity) {
-      DrawComponent dc =
-          entity
-              .fetch(DrawComponent.class)
-              .orElseThrow(() -> MissingComponentException.build(entity, DrawComponent.class));
-      PositionComponent pc =
-          entity
-              .fetch(PositionComponent.class)
-              .orElseThrow(() -> MissingComponentException.build(entity, PositionComponent.class));
-      return new DSData(entity, dc, pc);
-    }
-  }
+
 }

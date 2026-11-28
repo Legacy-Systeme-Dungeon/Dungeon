@@ -6,7 +6,6 @@ import com.badlogic.gdx.graphics.glutils.FrameBuffer;
 import com.badlogic.gdx.math.Matrix4;
 import engine.Entity;
 import engine.rendering.AtmosphereRenderer;
-import engine.systems.DrawSystem;
 import engine.utils.components.draw.FrameBufferPool;
 import engine.utils.components.draw.shader.ShaderList;
 
@@ -21,14 +20,14 @@ public record RenderContext(
   TextureRegion fboRegion,
   Sprite emissiveSprite,
   Map<Entity, FrameBuffer> entityFboCache,
-  Map<DrawSystem.DSData, FrameBuffer> outlined,
+  Map<DSData, FrameBuffer> outlined,
   ShaderList levelShaders,
   AtmosphereRenderer atmosphereRenderer,
   FrameBuffer FboA,
   FrameBuffer FboB,
   FrameBuffer levelBuffer,
   TreeMap<Integer, FrameBuffer> depthFbos,
-  List<DrawSystem.DSData> drawn
+  List<DSData> drawn
 ) {
   // TODO Instanziierung der Felder
 }
