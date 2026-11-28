@@ -1,11 +1,15 @@
 package engine.rendering.renderingPipeline;
 
 import com.badlogic.gdx.graphics.glutils.FrameBuffer;
+
+import engine.Entity;
 import engine.components.DrawComponent;
 import engine.utils.components.draw.DepthLayer;
 import engine.utils.components.draw.shader.AbstractShader;
 import engine.utils.components.draw.shader.OutlineShader;
 import engine.utils.components.draw.shader.ShaderList;
+
+import java.util.List;
 
 import engine.utils.logging.DungeonLogger;
 
@@ -19,9 +23,29 @@ public class EntityRenderPass extends RenderPass {
     DepthLayer.Normal.depth(), DepthLayer.Player.depth()
   };
 
+  /**
+   * Pass 1: Hands every entity to the atmosphere and renders entities that require shader
+   * processing into pooled FBOs using ping-ponging. These FBOs use LOCAL transformations (padding,
+   * scale) and ignore world position/rotation.
+   */
   @Override
   public void render(RenderContext renderContext) {
-    // TODO
+    this.renderContext = renderContext;
+    for (List<Entity> group : renderContext.sortedEntities().values()) {
+      for (Entity entity : group) {
+        DSData dsd = DSData.build(entity);
+        renderContext.atmosphereRenderer().addEntity(entity, dsd.dc(), dsd.pc(), isGrounded(dsd.dc()));
+        if (shouldDraw(dsd) && dsd.dc().shaders().hasEnabledShaders()) {
+          processShaderPassesSingleEntity(dsd);
+        }
+      }
+    }
+  }
+
+  private boolean shouldDraw(DSData data) {
+    // Dummy Method
+    // TODO: Sollte entfernt und für die ganze RenderingPipeline sichtbar gemacht werden
+    return true;
   }
 
   private static boolean isGrounded(DrawComponent dc) {
