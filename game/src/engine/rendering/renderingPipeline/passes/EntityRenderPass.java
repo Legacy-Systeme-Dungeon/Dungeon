@@ -83,7 +83,7 @@ public class EntityRenderPass extends RenderPass {
   private void processShaderPassesSingleEntity(final DSData dsd, RenderContext renderContext) {
     // The outline is drawn over the lit scene, see drawOverlays.
     drawOutlines(dsd.dc().shaders(), false);
-    FrameBuffer generated = processShaders(dsd.dc().getSprite(), dsd.dc().shaders(), dsd.pc());
+    FrameBuffer generated = processShaders(renderContext, dsd.dc().getSprite(), dsd.dc().shaders(), dsd.pc());
     drawOutlines(dsd.dc().shaders(), true);
     FrameBuffer oldFbo = renderContext.entityFboCache().put(dsd.e(), generated);
     if (oldFbo != null) {
