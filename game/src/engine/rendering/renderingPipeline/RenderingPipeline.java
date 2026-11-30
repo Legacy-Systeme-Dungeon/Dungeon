@@ -3,8 +3,8 @@ package engine.rendering.renderingPipeline;
 import java.util.List;
 
 public class RenderingPipeline {
-  private List<RenderPass> renderPasses;
-  private RenderContext context;
+  private final List<RenderPass> renderPasses;
+  private final RenderContext context;
 
   public RenderingPipeline(List<RenderPass> renderPasses, RenderContext context) {
     this.renderPasses = renderPasses;
