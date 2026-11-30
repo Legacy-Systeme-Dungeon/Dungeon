@@ -40,7 +40,7 @@ public class LegacyRenderPass extends RenderPass {
   @Override
   public void render(RenderContext renderContext) {
     // Pass 1: Render shaders to FBOs (Entity-local shaders)
-    renderEntitiesPass1(renderContext);
+//    renderEntitiesPass1(renderContext); // This step makes positional shadows work
     renderContext.atmosphereRenderer().hide(hiddenAreas(renderContext));
 
     int sceneWidth = renderContext.atmosphereRenderer().width();

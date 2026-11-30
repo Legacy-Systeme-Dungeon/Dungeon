@@ -29,6 +29,8 @@ import engine.rendering.renderingPipeline.LegacyRenderPass;
 import engine.rendering.renderingPipeline.RenderContext;
 import engine.rendering.renderingPipeline.RenderPass;
 import engine.rendering.renderingPipeline.entities.DSData;
+import engine.rendering.renderingPipeline.entities.EntityVisibilityChecker;
+import engine.rendering.renderingPipeline.passes.EntityRenderPass;
 import engine.utils.Point;
 import engine.utils.Rectangle;
 import engine.utils.Vector2;
@@ -47,7 +49,6 @@ import engine.utils.components.path.IPath;
 import engine.utils.logging.DungeonLogger;
 import feature.utils.EntityUtils;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -412,7 +413,11 @@ public final class DrawSystem extends System implements Disposable {
       shadersActiveLastFrameCounter
     );
 
+    EntityVisibilityChecker etVisChecker = new EntityVisibilityChecker();
+    RenderPass etPass = new EntityRenderPass(etVisChecker);
     RenderPass pass = new LegacyRenderPass();
+
+    etPass.render(context);
     pass.render(context);
 
     shadersActiveLastFrame = shadersActiveLastFrameCounter.getCount();
