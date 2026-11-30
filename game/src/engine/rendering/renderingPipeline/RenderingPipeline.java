@@ -12,7 +12,9 @@ public class RenderingPipeline {
   }
 
   public void execute() {
-    // TODO execute render passes
+    for (RenderPass pass : renderPasses) {
+      pass.render(context);
+    }
   }
 
   public RenderContext context() {
