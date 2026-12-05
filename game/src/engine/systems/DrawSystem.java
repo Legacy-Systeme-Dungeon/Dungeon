@@ -24,7 +24,13 @@ import engine.input.CursorUtils;
 import engine.rendering.AtmosphereRenderer;
 import engine.rendering.EmissiveSprites;
 import engine.rendering.WorldOverlay;
+import engine.rendering.renderingPipeline.Counter;
+import engine.rendering.renderingPipeline.passes.LegacyRenderPass;
+import engine.rendering.renderingPipeline.RenderContext;
+import engine.rendering.renderingPipeline.RenderPass;
 import engine.rendering.renderingPipeline.entities.DSData;
+import engine.rendering.renderingPipeline.entities.EntityVisibilityChecker;
+import engine.rendering.renderingPipeline.passes.EntityRenderPass;
 import engine.utils.Point;
 import engine.utils.Rectangle;
 import engine.utils.Vector2;
@@ -43,7 +49,6 @@ import engine.utils.components.path.IPath;
 import engine.utils.logging.DungeonLogger;
 import feature.utils.EntityUtils;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -382,94 +387,40 @@ public final class DrawSystem extends System implements Disposable {
 
   /** Renders the scene through all passes; runs between the atmosphere's frame start and end. */
   private void renderScene() {
-    // Pass 1: Render shaders to FBOs (Entity-local shaders)
-    renderEntitiesPass1();
-    atmosphere.hide(hiddenAreas());
 
-    int sceneWidth = atmosphere.width();
-    int sceneHeight = atmosphere.height();
+    Counter shadersActiveLastFrameCounter = new Counter(shadersActiveLastFrame);
+    RenderContext context = new RenderContext(
+      fboBatch(),
+      batch(),
+      FBO_POOL,
+      sortedEntities,
+      fboProjectionMatrix,
+      fboRegion,
+      emissiveSprite,
+      entityFboCache,
+      outlined,
+      levelShaders,
+      sceneShaders,
+      entityDepthShaders,
+      atmosphere,
+      null, //FboA not yet used
+      null, //FboA not yet used
+      null, //LevelBuffer not found / used
+      null, //depthFbos not found / used
+      new ArrayList<>(), //drawn not found / used
+      GROUNDED_DEPTHS,
+      secondsElapsed,
+      shadersActiveLastFrameCounter
+    );
 
-    // Get FBOs for scene composition/post-processing
-    FrameBuffer fboA = FBO_POOL.obtain(sceneWidth, sceneHeight);
-    FrameBuffer fboB = FBO_POOL.obtain(sceneWidth, sceneHeight);
-    setTextureFiltering(fboA.getColorBufferTexture());
-    setTextureFiltering(fboB.getColorBufferTexture());
+    EntityVisibilityChecker etVisChecker = new EntityVisibilityChecker();
+    RenderPass etPass = new EntityRenderPass(etVisChecker);
+    RenderPass pass = new LegacyRenderPass();
 
-    // 1. Render Level to its FBO and apply level shaders
-    FrameBuffer levelFbo =
-        drawToIntermediateFbo(this::drawLevel, levelShaders, sceneWidth, sceneHeight);
+    etPass.render(context);
+    pass.render(context);
 
-    // 2. Render each Entity Depth Group to its FBO and apply depth shaders
-    TreeMap<Integer, FrameBuffer> depthFbos = new TreeMap<>();
-    List<DSData> drawn = new ArrayList<>();
-    for (Integer depth : sortedEntities.keySet()) {
-      List<DSData> sortedGroup =
-          sortedEntities.get(depth).stream()
-              .map(DSData::build)
-              .sorted(
-                  Comparator.comparingDouble(
-                      (DSData d) -> -(EntityUtils.getPosition(d.e()).y() + d.dc().sortOffset())))
-              .filter(this::shouldDraw)
-              .toList();
-
-      if (!sortedGroup.isEmpty()) {
-        drawn.addAll(sortedGroup);
-        ShaderList shaders = entityDepthShaders.get(depth);
-        FrameBuffer depthFbo =
-            drawToIntermediateFbo(
-                () -> sortedGroup.forEach(this::drawFinal), shaders, sceneWidth, sceneHeight);
-        depthFbos.put(depth, depthFbo);
-      }
-    }
-
-    // 3. Scene Composition Pass: Draw background layers, the level, then foreground layers
-    fboA.begin();
-    Gdx.gl.glClearColor(0f, 0f, 0f, 0f);
-    Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
-
-    batch().setProjectionMatrix(fboProjectionMatrix.setToOrtho2D(0, 0, sceneWidth, sceneHeight));
-    batch().begin();
-    batch().setColor(Color.WHITE);
-
-    depthFbos
-        .headMap(DepthLayer.Level.depth(), true)
-        .values()
-        .forEach(fbo -> drawFboToBatch(fbo, sceneWidth, sceneHeight));
-    drawFboToBatch(levelFbo, sceneWidth, sceneHeight);
-    depthFbos
-        .tailMap(DepthLayer.Level.depth(), false)
-        .values()
-        .forEach(fbo -> drawFboToBatch(fbo, sceneWidth, sceneHeight));
-
-    batch().setProjectionMatrix(CameraSystem.camera().combined);
-    atmosphere.drawParticles(batch());
-
-    batch().end();
-    fboA.end();
-
-    FBO_POOL.free(levelFbo);
-    depthFbos.values().forEach(FBO_POOL::free);
-
-    // 4. Atmosphere, 5. Post-Processing Pass (Scene Shaders) on the lit scene & Screen Final Draw
-    Optional<FrameBuffer> emissive =
-        drawn.stream().anyMatch(d -> EmissiveSprites.mask(d.dc()).isPresent())
-            ? Optional.of(
-                drawToIntermediateFbo(() -> drawEmissive(drawn), null, sceneWidth, sceneHeight))
-            : Optional.empty();
-    FrameBuffer bases =
-        drawToIntermediateFbo(() -> drawBases(drawn), null, sceneWidth, sceneHeight);
-    FrameBuffer graded = atmosphere.grade(fboA, emissive, bases, batch());
-    emissive.ifPresent(FBO_POOL::free);
-    FBO_POOL.free(bases);
-    drawOverlays(graded, drawn);
-    FrameBuffer finalFbo =
-        applyShadersAndCompose(graded, fboB, sceneShaders, sceneWidth, sceneHeight);
-
-    Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
-    atmosphere.present(finalFbo, batch());
-
-    FBO_POOL.free(fboA);
-    FBO_POOL.free(fboB);
+    shadersActiveLastFrame = shadersActiveLastFrameCounter.getCount();
   }
 
   /**
