@@ -25,7 +25,7 @@ import engine.rendering.AtmosphereRenderer;
 import engine.rendering.EmissiveSprites;
 import engine.rendering.WorldOverlay;
 import engine.rendering.renderingPipeline.Counter;
-import engine.rendering.renderingPipeline.LegacyRenderPass;
+import engine.rendering.renderingPipeline.passes.LegacyRenderPass;
 import engine.rendering.renderingPipeline.RenderContext;
 import engine.rendering.renderingPipeline.RenderPass;
 import engine.rendering.renderingPipeline.entities.DSData;

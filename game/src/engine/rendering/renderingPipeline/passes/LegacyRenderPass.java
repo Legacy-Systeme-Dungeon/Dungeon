@@ -1,4 +1,4 @@
-package engine.rendering.renderingPipeline;
+package engine.rendering.renderingPipeline.passes;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
@@ -14,9 +14,10 @@ import engine.game.ECSManagement;
 import engine.rendering.AtmosphereRenderer;
 import engine.rendering.EmissiveSprites;
 import engine.rendering.WorldOverlay;
+import engine.rendering.renderingPipeline.RenderContext;
+import engine.rendering.renderingPipeline.RenderPass;
 import engine.rendering.renderingPipeline.entities.DSData;
 import engine.systems.CameraSystem;
-import engine.systems.DrawSystem;
 import engine.utils.Point;
 import engine.utils.Rectangle;
 import engine.utils.Vector2;
@@ -33,6 +34,10 @@ import feature.utils.EntityUtils;
 
 import java.util.*;
 
+/**
+ * Rendering pass made out of the original DrawSystem.renderScene().
+ * This is supposed to be a temporary scaffold as individual steps are moved into their own passes.
+ */
 public class LegacyRenderPass extends RenderPass {
 
   private static final DungeonLogger LOGGER = DungeonLogger.getLogger(LegacyRenderPass.class);
