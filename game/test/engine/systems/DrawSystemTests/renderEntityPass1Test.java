@@ -122,16 +122,16 @@ public class renderEntityPass1Test {
     verify(entity).fetch(PositionComponent.class);
   }
 
-  /*@Test
+  @Test
   void areEntitiesAddedToPositionsInAtmosphereRenderer(){
-    AtmosphereRenderer ar = drawSystem.atmosphere();
-    // Arrange
+
+    AtmosphereRenderer ar = new AtmosphereRenderer();
     Point p = new Point(2.0f, 1.0f);
     when(pc.position()).thenReturn(p);
     ar.addEntity(entity, dc, pc, true);
     //postions public gemacht für diesen Test
     assertFalse(ar.positions.isEmpty());
-  }*/
+  }
 
 
   @Test
