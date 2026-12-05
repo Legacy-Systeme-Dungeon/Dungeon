@@ -87,7 +87,7 @@ public final class AtmosphereRenderer implements Disposable {
   private final List<Point> trails = new ArrayList<>();
   private final List<FrameBuffer> frameBuffers = new ArrayList<>();
   private Map<Entity, Point> lastPositions = new HashMap<>();
-  private Map<Entity, Point> positions = new HashMap<>();
+  public Map<Entity, Point> positions = new HashMap<>();
 
   private ShaderProgram baseShader;
   private ShaderProgram lightShader;

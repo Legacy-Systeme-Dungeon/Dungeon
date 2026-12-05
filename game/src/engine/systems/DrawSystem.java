@@ -140,14 +140,14 @@ public final class DrawSystem extends System implements Disposable {
   }
 
   /** Create a new DrawSystem. */
-  private DrawSystem() {
+  public DrawSystem() {
     super(AuthoritativeSide.BOTH, DrawComponent.class, PositionComponent.class);
     onEntityAdd = (e) -> onEntityChanged(e, true);
     onEntityRemove = (e) -> onEntityChanged(e, false);
     INSTANCE = this;
   }
 
-  private void onEntityChanged(Entity changed, boolean added) {
+  public void onEntityChanged(Entity changed, boolean added) {
     if (changed.fetch(DrawComponent.class).isEmpty()) return;
     DSData data = DSData.build(changed);
     int depth = data.dc.depth();
@@ -572,7 +572,7 @@ public final class DrawSystem extends System implements Disposable {
    * processing into pooled FBOs using ping-ponging. These FBOs use LOCAL transformations (padding,
    * scale) and ignore world position/rotation.
    */
-  private void renderEntitiesPass1() {
+  public void renderEntitiesPass1() {
     for (List<Entity> group : sortedEntities.values()) {
       for (Entity entity : group) {
         DSData dsd = DSData.build(entity);
@@ -589,7 +589,7 @@ public final class DrawSystem extends System implements Disposable {
    *
    * @param dsd the data record of the entity to process
    */
-  private void processShaderPassesSingleEntity(final DSData dsd) {
+  public void processShaderPassesSingleEntity(final DSData dsd) {
     // The outline is drawn over the lit scene, see drawOverlays.
     drawOutlines(dsd.dc.shaders(), false);
     FrameBuffer generated = processShaders(dsd.dc.getSprite(), dsd.dc.shaders(), dsd.pc);
@@ -1162,7 +1162,7 @@ public final class DrawSystem extends System implements Disposable {
    * @return true if the entity should be drawn, false otherwise
    * @see DrawComponent#isVisible()
    */
-  private boolean shouldDraw(DSData data) {
+  public boolean shouldDraw(DSData data) {
     if (!data.dc.isVisible()) {
       return false;
     }
@@ -1212,14 +1212,14 @@ public final class DrawSystem extends System implements Disposable {
   }
 
   // Package-private to allow direct testing
-  record DSData(Entity e, DrawComponent dc, PositionComponent pc) {
+  public record DSData(Entity e, DrawComponent dc, PositionComponent pc) {
     /**
      * Builds the data record used by this system.
      *
      * @param entity The entity with a DrawComponent and a PositionComponent
      * @return The data record
      */
-    static DSData build(final Entity entity) {
+    public static DSData build(final Entity entity) {
       DrawComponent dc =
           entity
               .fetch(DrawComponent.class)
