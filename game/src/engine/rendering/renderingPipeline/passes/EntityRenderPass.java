@@ -8,7 +8,6 @@ import engine.rendering.renderingPipeline.entities.DSData;
 import engine.rendering.renderingPipeline.entities.EntityVisibilityChecker;
 import engine.rendering.renderingPipeline.RenderContext;
 import engine.rendering.renderingPipeline.RenderPass;
-import engine.utils.components.draw.DepthLayer;
 import engine.utils.components.draw.shader.AbstractShader;
 import engine.utils.components.draw.shader.OutlineShader;
 import engine.utils.components.draw.shader.ShaderList;
@@ -33,11 +32,6 @@ public class EntityRenderPass extends RenderPass {
 
   private final EntityVisibilityChecker visibilityChecker;
 
-  // Entities on these layers stand on the floor: they get a contact shadow and raise dust.
-  private static final int[] GROUNDED_DEPTHS = {
-    DepthLayer.Normal.depth(), DepthLayer.Player.depth()
-  };
-
   /**
    * Creates an entity rendering pass.
    *
@@ -59,7 +53,7 @@ public class EntityRenderPass extends RenderPass {
     for (List<Entity> group : renderContext.sortedEntities().values()) {
       for (Entity entity : group) {
         DSData dsd = DSData.build(entity);
-        renderContext.atmosphereRenderer().addEntity(entity, dsd.dc(), dsd.pc(), isGrounded(dsd.dc()));
+        renderContext.atmosphereRenderer().addEntity(entity, dsd.dc(), dsd.pc(), isGrounded(renderContext, dsd.dc()));
         if (visibilityChecker.shouldDraw(dsd) && dsd.dc().shaders().hasEnabledShaders()) {
           processShaderPassesSingleEntity(dsd, renderContext);
         }
@@ -67,8 +61,8 @@ public class EntityRenderPass extends RenderPass {
     }
   }
 
-  private static boolean isGrounded(DrawComponent dc) {
-    for (int depth : GROUNDED_DEPTHS) {
+  private static boolean isGrounded(RenderContext renderContext, DrawComponent dc) {
+    for (int depth : renderContext.GROUNDED_DEPTHS()) {
       if (dc.depth() == depth) return true;
     }
     return false;
