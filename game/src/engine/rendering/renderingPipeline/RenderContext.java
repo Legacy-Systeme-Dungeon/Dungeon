@@ -31,7 +31,7 @@ public record RenderContext(
   AtmosphereRenderer atmosphereRenderer,
   FrameBuffer FboA,
   FrameBuffer FboB,
-  FrameBuffer levelBuffer,
+  FrameBuffer levelBuffer, // probably meant to be used for LevelRenderPass
   TreeMap<Integer, FrameBuffer> depthFbos,
   List<DSData> drawn,
   int[] GROUNDED_DEPTHS,
