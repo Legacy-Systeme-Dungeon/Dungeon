@@ -22,6 +22,7 @@ import engine.components.PositionComponent;
 import engine.input.CursorUtils;
 import engine.rendering.AtmosphereRenderer;
 import engine.rendering.renderingPipeline.Counter;
+import engine.rendering.renderingPipeline.passes.HiddenAreasRenderPass;
 import engine.rendering.renderingPipeline.passes.LegacyRenderPass;
 import engine.rendering.renderingPipeline.RenderContext;
 import engine.rendering.renderingPipeline.RenderPass;
@@ -408,9 +409,11 @@ public final class DrawSystem extends System implements Disposable {
 
     EntityVisibilityChecker etVisChecker = new EntityVisibilityChecker();
     RenderPass etPass = new EntityRenderPass(etVisChecker);
+    RenderPass hiddenAreasPass = new HiddenAreasRenderPass();
     RenderPass pass = new LegacyRenderPass();
 
     etPass.render(context);
+    hiddenAreasPass.render(context);
     pass.render(context);
 
     shadersActiveLastFrame = shadersActiveLastFrameCounter.getCount();
