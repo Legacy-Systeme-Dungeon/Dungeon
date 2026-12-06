@@ -19,11 +19,8 @@ import engine.Game;
 import engine.System;
 import engine.components.DrawComponent;
 import engine.components.PositionComponent;
-import engine.game.ECSManagement;
 import engine.input.CursorUtils;
 import engine.rendering.AtmosphereRenderer;
-import engine.rendering.EmissiveSprites;
-import engine.rendering.WorldOverlay;
 import engine.rendering.renderingPipeline.Counter;
 import engine.rendering.renderingPipeline.passes.LegacyRenderPass;
 import engine.rendering.renderingPipeline.RenderContext;
@@ -42,18 +39,14 @@ import engine.utils.components.draw.FrameBufferPool;
 import engine.utils.components.draw.TextureMap;
 import engine.utils.components.draw.animation.Animation;
 import engine.utils.components.draw.shader.AbstractShader;
-import engine.utils.components.draw.shader.LevelHideShader;
-import engine.utils.components.draw.shader.OutlineShader;
 import engine.utils.components.draw.shader.ShaderList;
 import engine.utils.components.path.IPath;
 import engine.utils.logging.DungeonLogger;
-import feature.utils.EntityUtils;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.TreeMap;
 
 /**
@@ -424,135 +417,6 @@ public final class DrawSystem extends System implements Disposable {
   }
 
   /**
-   * Renders content to an intermediate FBO, applies a list of shaders, and returns the final FBO.
-   *
-   * @param renderAction The action to draw the content (level or entity group)
-   * @param shaders The list of shaders to apply (can be null)
-   * @param width The width of the scene/FBO
-   * @param height The height of the scene/FBO
-   * @return The FBO containing the final, processed layer content
-   */
-  private FrameBuffer drawToIntermediateFbo(
-      Runnable renderAction, ShaderList shaders, int width, int height) {
-    // Obtain two FBOs for ping-ponging
-    FrameBuffer fboA = FBO_POOL.obtain(width, height);
-    FrameBuffer fboB = FBO_POOL.obtain(width, height);
-    setTextureFiltering(fboA.getColorBufferTexture());
-    setTextureFiltering(fboB.getColorBufferTexture());
-
-    // 1. Draw content into the first FBO (fboA)
-    fboA.begin();
-    Gdx.gl.glClearColor(0f, 0f, 0f, 0f);
-    Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
-
-    batch().setProjectionMatrix(CameraSystem.camera().combined);
-    batch().begin();
-    BlendUtils.setBlending(batch());
-    renderAction.run();
-    batch().end();
-
-    fboA.end();
-
-    // 2. Ping-Pong through shaders
-    FrameBuffer finalFbo = applyShadersAndCompose(fboA, fboB, shaders, width, height);
-
-    // Free the unused FBO
-    FrameBuffer unusedFbo = finalFbo == fboA ? fboB : fboA;
-    FBO_POOL.free(unusedFbo);
-
-    return finalFbo;
-  }
-
-  /**
-   * Applies a list of shaders to a source FBO using ping-pong and returns the FBO with the final
-   * result. If the shader list is empty, the original source FBO is returned.
-   *
-   * @param fboA FBO A containing the initial source texture
-   * @param fboB FBO B used for ping-ponging
-   * @param shaders The shaders to apply (can be null)
-   * @param width The width of the FBO
-   * @param height The height of the FBO
-   * @return The FBO containing the final processed result
-   */
-  private FrameBuffer applyShadersAndCompose(
-      FrameBuffer fboA, FrameBuffer fboB, ShaderList shaders, int width, int height) {
-    if (shaders == null || !shaders.hasEnabledShaders()) {
-      return fboA;
-    }
-
-    FrameBuffer sourceFbo = fboA;
-    FrameBuffer targetFbo;
-    TextureRegion currentSourceRegion = fboRegion;
-    fboBatch().setProjectionMatrix(fboProjectionMatrix.setToOrtho2D(0, 0, width, height));
-
-    for (AbstractShader pass : shaders.getEnabledSorted()) {
-      Rectangle worldBounds = getFboWorldBounds(null);
-      Rectangle shaderBounds = pass.worldBounds();
-      if (shaderBounds != null && !worldBounds.intersects(shaderBounds)) {
-        continue;
-      }
-      shadersActiveLastFrame++;
-
-      targetFbo = (sourceFbo == fboA) ? fboB : fboA;
-
-      targetFbo.begin();
-      Gdx.gl.glClearColor(0f, 0f, 0f, 0f);
-      Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
-
-      currentSourceRegion.setRegion(sourceFbo.getColorBufferTexture());
-      currentSourceRegion.flip(false, true);
-
-      fboBatch().begin();
-      BlendUtils.setBlending(fboBatch());
-      pass.bind(fboBatch(), 1);
-      setCommonUniforms(fboBatch().getShader(), width, height, worldBounds, 0);
-      fboBatch().setColor(Color.WHITE);
-      fboBatch().draw(currentSourceRegion, 0, 0, width, height);
-      pass.unbind(fboBatch());
-      fboBatch().end();
-      targetFbo.end();
-
-      sourceFbo = targetFbo;
-    }
-
-    return sourceFbo;
-  }
-
-  /**
-   * Pass 1: Hands every entity to the atmosphere and renders entities that require shader
-   * processing into pooled FBOs using ping-ponging. These FBOs use LOCAL transformations (padding,
-   * scale) and ignore world position/rotation.
-   */
-  private void renderEntitiesPass1() {
-    for (List<Entity> group : sortedEntities.values()) {
-      for (Entity entity : group) {
-        DSData dsd = DSData.build(entity);
-        atmosphere.addEntity(entity, dsd.dc(), dsd.pc(), isGrounded(dsd.dc()));
-        if (shouldDraw(dsd) && dsd.dc().shaders().hasEnabledShaders()) {
-          processShaderPassesSingleEntity(dsd);
-        }
-      }
-    }
-  }
-
-  /**
-   * Processes the shader passes for a single entity by rendering to FBOs using ping-ponging.
-   *
-   * @param dsd the data record of the entity to process
-   */
-  private void processShaderPassesSingleEntity(final DSData dsd) {
-    // The outline is drawn over the lit scene, see drawOverlays.
-    drawOutlines(dsd.dc().shaders(), false);
-    FrameBuffer generated = processShaders(dsd.dc().getSprite(), dsd.dc().shaders(), dsd.pc());
-    drawOutlines(dsd.dc().shaders(), true);
-    FrameBuffer oldFbo = entityFboCache.put(dsd.e(), generated);
-    if (oldFbo != null) {
-      LOGGER.warn("Entity FBO cache overwrite for entity: " + dsd.e());
-      FBO_POOL.free(oldFbo);
-    }
-  }
-
-  /**
    * Processes a series of shaders on a given texture region using ping-pong FBO rendering.
    *
    * @param region The texture region to process
@@ -681,79 +545,6 @@ public final class DrawSystem extends System implements Disposable {
     return currentTarget;
   }
 
-  // region Draw Methods
-
-  /**
-   * Draws the content of an FBO (which is expected to be vertically flipped) to the current batch,
-   * applying the required vertical flip.
-   *
-   * @param fbo The FBO to draw
-   * @param width The width of the FBO
-   * @param height The height of the FBO
-   */
-  private void drawFboToBatch(FrameBuffer fbo, int width, int height) {
-    BlendUtils.setBlending(batch());
-    fboRegion.setRegion(fbo.getColorBufferTexture());
-    fboRegion.flip(false, true); // Flip back to draw correctly
-    batch().draw(fboRegion, 0, 0, width, height);
-  }
-
-  /**
-   * Draws the final output for an entity, either from its FBO (if shaders were applied) or the
-   * original sprite.
-   *
-   * @param dsd the data record of the entity to draw
-   */
-  private void drawFinal(final DSData dsd) {
-    FrameBuffer finalFbo = entityFboCache.get(dsd.e()
-    );
-
-    if (finalFbo != null) {
-      drawShaded(dsd, finalFbo);
-      // An outlined sprite is kept to cut it out of its outline, see drawOverlays.
-      if (hasOutline(dsd.dc().shaders())) outlined.put(dsd, finalFbo);
-      else FBO_POOL.free(finalFbo);
-      entityFboCache.remove(dsd.e());
-    } else {
-      draw(dsd);
-    }
-  }
-
-  /**
-   * Draws an entity's shader result at the entity, with the shaders' padding around the sprite.
-   *
-   * @param dsd the data record of the entity
-   * @param shaded the shader result, rendered by {@link #processShaders}
-   */
-  private void drawShaded(final DSData dsd, final FrameBuffer shaded) {
-    Texture fboTexture = shaded.getColorBufferTexture();
-
-    float worldWidth = dsd.dc().getWidth();
-    float worldHeight = dsd.dc().getHeight();
-
-    float padding = dsd.dc().shaders().getTotalPadding();
-    float paddingX = padding / dsd.dc().getSpriteWidth();
-    float paddingY = padding / dsd.dc().getSpriteHeight();
-
-    // Final world size includes padding on all sides
-    Vector2 finalWorldSize =
-        Vector2.of(
-            worldWidth + 2 * paddingX * worldWidth, worldHeight + 2 * paddingY * worldHeight);
-
-    // Scale is being factored into the transformation everywhere except the position, since it is
-    // passed directly to the draw method. Thus, we need to factor it in here to offset the
-    // padding.
-    Point offsetPosition =
-        dsd.pc()
-            .position()
-            .translate(
-                -paddingX * dsd.pc().scale().x() * worldWidth,
-                -paddingY * dsd.pc().scale().y() * worldHeight);
-
-    DrawConfig conf = makeConfig(dsd, finalWorldSize, dsd.pc().scale());
-    draw(offsetPosition, fboTexture, conf);
-  }
-
   /**
    * Draws the FBO texture at the world position. This method handles the vertical flip required for
    * FBO textures and applies the world transform using the standard Affine2 transformation.
@@ -787,13 +578,6 @@ public final class DrawSystem extends System implements Disposable {
     batch()
         .setColor(config.tintColor() != -1 ? ColorUtils.pmaColor(config.tintColor()) : Color.WHITE);
     batch().draw(sprite, config.size().x(), config.size().y(), transform);
-  }
-
-  private void draw(final DSData dsd) {
-    Sprite sprite = dsd.dc().getSprite();
-    DrawConfig conf =
-        makeConfig(dsd, Vector2.of(dsd.dc().getWidth(), dsd.dc().getHeight()), dsd.pc().scale());
-    draw(dsd.pc().position(), sprite, conf);
   }
 
   /**
@@ -848,30 +632,12 @@ public final class DrawSystem extends System implements Disposable {
     shader.setUniformf("u_rotation", rotation);
   }
 
-  private Rectangle getFboWorldBounds(DSData dsd) {
-    if (dsd == null) {
-      return CameraSystem.getCameraWorldBounds();
-    }
-    return getFboWorldBounds(
-        dsd.pc().position(), dsd.pc().scale(), Vector2.of(dsd.dc().getWidth(), dsd.dc().getHeight()));
-  }
-
   private Rectangle getFboWorldBounds(Point pos, Vector2 scale, Vector2 size) {
     float posX = pos.x();
     float posY = pos.y();
     float worldWidth = scale.x() * size.x();
     float worldHeight = scale.y() * size.y();
     return new Rectangle(worldWidth, worldHeight, posX, posY);
-  }
-
-  private DrawConfig makeConfig(DSData dsd, Vector2 size, Vector2 scale) {
-    return new DrawConfig(
-        Vector2.ZERO,
-        size,
-        scale,
-        dsd.dc().tintColor(),
-        dsd.dc().currentAnimation().getConfig().mirrored(),
-        dsd.pc().rotation());
   }
 
   private Affine2 makeTransform(Point pos, DrawConfig cfg) {
@@ -889,258 +655,6 @@ public final class DrawSystem extends System implements Disposable {
   private void setTextureFiltering(Texture t) {
     t.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
   }
-
-  /**
-   * Draws the outlines of the frame and the world overlays of the registered systems onto the lit
-   * scene. Like rendering itself, overlays keep drawing while a pausing dialog has stopped the
-   * systems.
-   *
-   * @param graded the lit scene
-   * @param drawn the drawn entities, back to front
-   */
-  private void drawOverlays(FrameBuffer graded, List<DSData> drawn) {
-    List<WorldOverlay> overlays =
-        ECSManagement.systems().values().stream()
-            .filter(s -> s instanceof WorldOverlay)
-            .map(WorldOverlay.class::cast)
-            .toList();
-    // Outlines mark what the player can use, so they keep their colour in the dark: render the
-    // sprite with its outlines, cut the sprite out and draw the rest over the lit scene.
-    Map<DSData, FrameBuffer> outlines = new LinkedHashMap<>();
-    outlined.forEach(
-        (dsd, sprite) -> {
-          FrameBuffer outline = processShaders(dsd.dc().getSprite(), dsd.dc().shaders(), dsd.pc());
-          cutOut(outline, sprite);
-          FBO_POOL.free(sprite);
-          outlines.put(dsd, outline);
-        });
-    outlined.clear();
-    if (overlays.isEmpty() && outlines.isEmpty()) return;
-    int width = graded.getWidth();
-    int height = graded.getHeight();
-    Optional<FrameBuffer> outlineLayer =
-        outlines.isEmpty()
-            ? Optional.empty()
-            : Optional.of(
-                drawToIntermediateFbo(
-                    () -> drawOutlineLayer(drawn, outlines), null, width, height));
-    outlines.values().forEach(FBO_POOL::free);
-    graded.begin();
-    batch().setProjectionMatrix(fboProjectionMatrix.setToOrtho2D(0, 0, width, height));
-    batch().begin();
-    outlineLayer.ifPresent(layer -> drawFboToBatch(layer, width, height));
-    batch().setProjectionMatrix(CameraSystem.camera().combined);
-    BlendUtils.setBlending(batch());
-    overlays.forEach(o -> o.drawOverlay(batch()));
-    batch().setColor(Color.WHITE);
-    batch().end();
-    graded.end();
-    outlineLayer.ifPresent(FBO_POOL::free);
-  }
-
-  /**
-   * Draws the outlines in drawing order and erases them where an entity drawn later covers them, so
-   * an outline stays behind whatever stands in front of its entity.
-   *
-   * @param drawn the drawn entities, back to front
-   * @param outlines the outline of each outlined entity
-   */
-  private void drawOutlineLayer(List<DSData> drawn, Map<DSData, FrameBuffer> outlines) {
-    boolean any = false;
-    for (DSData d : drawn) {
-      FrameBuffer outline = outlines.get(d);
-      if (outline != null) {
-        BlendUtils.setBlending(batch());
-        batch().setColor(Color.WHITE);
-        drawShaded(d, outline);
-        any = true;
-        continue;
-      }
-      float alpha = d.dc().tintColor() == -1 ? 1f : (d.dc().tintColor() & 0xFF) / 255f;
-      if (!any || alpha == 0) continue;
-      batch().setBlendFunction(GL20.GL_ZERO, GL20.GL_ONE_MINUS_SRC_ALPHA);
-      batch().setColor(1, 1, 1, alpha);
-      DrawConfig conf = makeConfig(d, Vector2.of(d.dc().getWidth(), d.dc().getHeight()), d.pc().scale());
-      batch()
-          .draw(
-              d.dc().getSprite(),
-              conf.size().x(),
-              conf.size().y(),
-              makeTransform(d.pc().position(), conf));
-    }
-    BlendUtils.setBlending(batch());
-    batch().setColor(Color.WHITE);
-  }
-
-  /**
-   * The areas the scene shaders currently black out, see {@link LevelHideShader}.
-   *
-   * @return the hidden areas
-   */
-  private List<Rectangle> hiddenAreas() {
-    List<Rectangle> areas = new ArrayList<>();
-    for (AbstractShader shader : sceneShaders.getEnabledSorted()) {
-      if (shader instanceof LevelHideShader hide && hide.hiding()) areas.add(hide.region());
-    }
-    return areas;
-  }
-
-  private static boolean hasOutline(ShaderList shaders) {
-    for (AbstractShader shader : shaders.getEnabledSorted()) {
-      if (shader instanceof OutlineShader) return true;
-    }
-    return false;
-  }
-
-  private static void drawOutlines(ShaderList shaders, boolean draw) {
-    for (AbstractShader shader : shaders.getEnabledSorted()) {
-      if (shader instanceof OutlineShader outline) outline.drawsOutline(draw);
-    }
-  }
-
-  /**
-   * Subtracts a sprite from its outlined version, which leaves only the outlines. Both must come
-   * from {@link #processShaders} with the same shaders, so they match in size and, as outline
-   * shaders pass the sprite through unchanged, in every sprite pixel.
-   *
-   * @param target the sprite with its outlines
-   * @param sprite the sprite without them
-   */
-  private void cutOut(FrameBuffer target, FrameBuffer sprite) {
-    int width = target.getWidth();
-    int height = target.getHeight();
-    fboProjectionMatrix.setToOrtho2D(0, 0, width, height);
-    target.begin();
-    fboBatch().setProjectionMatrix(fboProjectionMatrix);
-    fboBatch().begin();
-    fboBatch().setBlendFunction(GL20.GL_ONE, GL20.GL_ONE);
-    Gdx.gl.glBlendEquation(GL20.GL_FUNC_REVERSE_SUBTRACT);
-    fboRegion.setRegion(sprite.getColorBufferTexture());
-    fboRegion.flip(false, true);
-    fboBatch().draw(fboRegion, 0, 0, width, height);
-    fboBatch().end();
-    Gdx.gl.glBlendEquation(GL20.GL_FUNC_ADD);
-    target.end();
-  }
-
-  /**
-   * Draws the floor, the contact shadows of the entities standing on it and the dust their feet
-   * kick up, then the walls, which cover shadows and dust behind them.
-   */
-  private void drawLevel() {
-    atmosphere.drawFloor(batch());
-
-    for (int depth : GROUNDED_DEPTHS) {
-      List<Entity> group = sortedEntities.get(depth);
-      if (group == null) continue;
-      group.stream()
-          .map(DSData::build)
-          .filter(this::shouldDraw)
-          .forEach(d -> atmosphere.drawShadow(batch(), d.dc(), d.pc()));
-    }
-    atmosphere.drawGroundParticles(batch());
-    atmosphere.drawWalls(batch(), secondsElapsed);
-  }
-
-  /**
-   * Draws where the entities glow, see {@link EmissiveSprites}: the masks of glowing sprites in
-   * white, every other sprite in black, in drawing order, so an entity in front of a screen covers
-   * its glow.
-   *
-   * @param drawn the drawn entities, back to front
-   */
-  private void drawEmissive(List<DSData> drawn) {
-    for (DSData d : drawn) {
-      Optional<Texture> mask = EmissiveSprites.mask(d.dc());
-      emissiveSprite.set(d.dc().getSprite());
-      mask.ifPresent(emissiveSprite::setTexture);
-      DrawConfig conf = makeConfig(d, Vector2.of(d.dc().getWidth(), d.dc().getHeight()), d.pc().scale());
-      // Premultiplied: a half transparent sprite covers or glows half as much.
-      float alpha = d.dc().tintColor() == -1 ? 1f : (d.dc().tintColor() & 0xFF) / 255f;
-      float glow = mask.isPresent() ? alpha : 0f;
-      batch().setColor(glow, glow, glow, alpha);
-      batch()
-          .draw(
-              emissiveSprite,
-              conf.size().x(),
-              conf.size().y(),
-              makeTransform(d.pc().position(), conf));
-    }
-  }
-
-  /**
-   * Draws the bases of the drawn entities for the light pass, see {@link
-   * AtmosphereRenderer#beginBases}. Entities behind the level are hidden by it.
-   *
-   * @param drawn the drawn entities, in drawing order
-   */
-  private void drawBases(List<DSData> drawn) {
-    atmosphere.beginBases(batch());
-    for (DSData d : drawn) {
-      if (d.dc().depth() <= DepthLayer.Level.depth() || (d.dc().tintColor() & 0xFF) == 0) continue;
-      atmosphere.baseColor(batch(), d.dc(), d.pc(), isUpright(d.dc()));
-      DrawConfig conf = makeConfig(d, Vector2.of(d.dc().getWidth(), d.dc().getHeight()), d.pc().scale());
-      batch()
-          .draw(
-              d.dc().getSprite(),
-              conf.size().x(),
-              conf.size().y(),
-              makeTransform(d.pc().position(), conf));
-    }
-    atmosphere.endBases(batch());
-  }
-
-  private static boolean isUpright(DrawComponent dc) {
-    // Floor decals and plates lie flat; overhead effects and flying entities float.
-    return dc.depth() >= DepthLayer.Normal.depth() && dc.depth() < DepthLayer.AbovePlayer.depth();
-  }
-
-  private static boolean isGrounded(DrawComponent dc) {
-    for (int depth : GROUNDED_DEPTHS) {
-      if (dc.depth() == depth) return true;
-    }
-    return false;
-  }
-
-  /**
-   * Checks if an entity should be drawn. By checking:
-   *
-   * <ol>
-   *   <li>The entity itself is visible
-   *   <li>Any corner of the sprite is visible
-   * </ol>
-   *
-   * @param data the components of the entity to check
-   * @return true if the entity should be drawn, false otherwise
-   * @see DrawComponent#isVisible()
-   */
-  private boolean shouldDraw(DSData data) {
-    if (!data.dc().isVisible()) {
-      return false;
-    }
-
-    Rectangle cameraBounds = CameraSystem.getCameraWorldBounds();
-
-    Point pos = data.pc().position();
-    float width = data.dc().getWidth() * data.pc().scale().x();
-    float height = data.dc().getHeight() * data.pc().scale().y();
-    List<Point> corners =
-        List.of(
-            pos.translate(0, 0),
-            pos.translate(width, 0),
-            pos.translate(0, height),
-            pos.translate(width, height));
-    Point entityCenter = EntityUtils.getPosition(data.e());
-
-    return Game.currentLevel()
-        .map(
-            level ->
-                cameraBounds.intersects(new Rectangle(width, height, pos.x(), pos.y()))
-                    || corners.stream().anyMatch(cameraBounds::contains)
-                    || level.tileAt(entityCenter).filter(tile -> tile.visible()).isPresent())
-        .orElse(false);
-  }
-
   // endregion
 
   /**
@@ -1162,6 +676,4 @@ public final class DrawSystem extends System implements Disposable {
   public static int shadersActiveLastFrame() {
     return getInstance().shadersActiveLastFrame;
   }
-
-
 }
