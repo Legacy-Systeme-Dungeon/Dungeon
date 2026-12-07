@@ -2,9 +2,10 @@
 classDiagram
     System <|.. DrawSystem
     DrawSystem *-- RenderPipeline
-    RenderPipeline *-- RenderContext
-    RenderPipeline *-- RenderPass
+    RenderPipeline "1" *-- RenderContext
+    RenderPipeline "n" *-- RenderPass
     RenderPass <|-- EntityRenderPass
+    DrawHandler <.. RenderPass : used by render passes
     RenderContext o-- AtmosphereRenderer
 
     class System {
@@ -19,8 +20,6 @@ classDiagram
         +shadersActiveLastFrame() int$
         +atmosphere() AtmosphereRenderer
     }
-    note for DrawSystem "Geht bestimmt auch schöner.
-    ProcessShader temporär da lassen"
     class RenderPipeline{
         -renderPassList RenderPass[]
         -context RenderContext
@@ -38,22 +37,36 @@ classDiagram
     }
     class EntityRenderPass {
         +render (RenderContext context) void
+        -isGrounded(RenderContext renderContext, DrawComponent dc) boolean
+        -processShaderPassesSingleEntity(final DSData dsd, RenderContext renderContext) void
+        -drawOutlines(ShaderList shaders, boolean draw) void
     }
     class RenderContext {
         <<record>>
         +FBO_POOL: FrameBufferPool
         +sortedEntities: TreeMap &lt;Integer, List&lt;Entity>>
-        + fboProjectionMatrix: Matrix4
-        + fboRegion: TexuteRegion
-        + emissiveSprite: Sprite
-        + entityFboCache: Map&lt;Entity, FrameBuffer>
-        + outlined: Map&lt;DSData, FrameBuffer>
-        + levelShaders: ShaderList
-        + atmosphereRenderer: AtmosphereRenderer
-        + fboA: FrameBuffer
-        + fboB: FrameBuffer
-        + levelBuffer: FrameBuffer
-        + depthFbos: Tree&lt;Integer, FrameBuffer>
-        + drawn: List&lt;DSData>
+        +fboProjectionMatrix: Matrix4
+        +fboRegion: TexuteRegion
+        +emissiveSprite: Sprite
+        +entityFboCache: Map&lt;Entity, FrameBuffer>
+        +outlined: Map&lt;DSData, FrameBuffer>
+        +levelShaders: ShaderList
+        +atmosphereRenderer: AtmosphereRenderer
+        +fboA: FrameBuffer
+        +fboB: FrameBuffer
+        +levelBuffer: FrameBuffer
+        +depthFbos: Tree&lt;Integer, FrameBuffer>
+        +drawn: List&lt;DSData>
+    }
+    class DrawHandler {
+        +drawShaded(static void draw(RenderContext renderContext, final Point position, final Texture texture, final DrawConfig config)$ void
+        +draw(RenderContext renderContext, final Point position, final Texture texture, final DrawConfig config)$ void
+        +draw(RenderContext renderContext, final Point position, final Sprite sprite, final DrawConfig config)$ void
+        +draw(RenderContext renderContext, final DSData dsd)$ void
+        +makeConfig(DSData dsd, Vector2 size, Vector2 scale)$ DrawConfig
+        +shouldDraw(DSData data)$ boolean
+        +makeTransform(Point pos, DrawConfig cfg)$ Affine2
+        +isGrounded(RenderContext renderContext, DrawComponent dc)$ boolean
+
     }
 ```
