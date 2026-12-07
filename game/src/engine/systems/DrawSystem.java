@@ -22,6 +22,7 @@ import engine.components.PositionComponent;
 import engine.input.CursorUtils;
 import engine.rendering.AtmosphereRenderer;
 import engine.rendering.renderingPipeline.Counter;
+import engine.rendering.renderingPipeline.passes.EntityDepthGroupRenderPass;
 import engine.rendering.renderingPipeline.passes.HiddenAreasRenderPass;
 import engine.rendering.renderingPipeline.passes.LegacyRenderPass;
 import engine.rendering.renderingPipeline.RenderContext;
@@ -400,20 +401,23 @@ public final class DrawSystem extends System implements Disposable {
       null, //FboA not yet used
       null, //FboA not yet used
       null, //LevelBuffer not found / used
-      null, //depthFbos not found / used
-      new ArrayList<>(), //drawn not found / used
+      new TreeMap<>(),
+      new ArrayList<>(),
       GROUNDED_DEPTHS,
       secondsElapsed,
       shadersActiveLastFrameCounter
     );
 
+    // TODO use the Rendering Pipeline
     EntityVisibilityChecker etVisChecker = new EntityVisibilityChecker();
     RenderPass etPass = new EntityRenderPass(etVisChecker);
     RenderPass hiddenAreasPass = new HiddenAreasRenderPass();
+    RenderPass edgRenderPass = new EntityDepthGroupRenderPass();
     RenderPass pass = new LegacyRenderPass();
 
     etPass.render(context);
     hiddenAreasPass.render(context);
+    edgRenderPass.render(context);
     pass.render(context);
 
     shadersActiveLastFrame = shadersActiveLastFrameCounter.getCount();

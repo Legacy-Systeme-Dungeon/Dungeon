@@ -4,11 +4,8 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.graphics.g2d.Sprite;
 import com.badlogic.gdx.graphics.glutils.FrameBuffer;
-import com.badlogic.gdx.math.Affine2;
 import engine.Entity;
-import engine.Game;
 import engine.components.DrawComponent;
 import engine.game.ECSManagement;
 import engine.rendering.AtmosphereRenderer;
@@ -19,19 +16,14 @@ import engine.rendering.renderingPipeline.RenderContext;
 import engine.rendering.renderingPipeline.RenderPass;
 import engine.rendering.renderingPipeline.entities.DSData;
 import engine.systems.CameraSystem;
-import engine.utils.Point;
-import engine.utils.Rectangle;
 import engine.utils.Vector2;
 import engine.utils.components.draw.BlendUtils;
-import engine.utils.components.draw.ColorUtils;
 import engine.utils.components.draw.DepthLayer;
 import engine.utils.components.draw.DrawConfig;
 import engine.utils.components.draw.shader.AbstractShader;
-import engine.utils.components.draw.shader.LevelHideShader;
 import engine.utils.components.draw.shader.OutlineShader;
 import engine.utils.components.draw.shader.ShaderList;
 import engine.utils.logging.DungeonLogger;
-import feature.utils.EntityUtils;
 
 import java.util.*;
 
@@ -66,27 +58,27 @@ public class LegacyRenderPass extends RenderPass {
       drawToIntermediateFbo(renderContext, () -> drawLevel(renderContext), renderContext.levelShaders(), sceneWidth, sceneHeight);
 
     // 2. Render each Entity Depth Group to its FBO and apply depth shaders
-    TreeMap<Integer, FrameBuffer> depthFbos = new TreeMap<>();
-    List<DSData> drawn = new ArrayList<>();
-    for (Integer depth : renderContext.sortedEntities().keySet()) {
-      List<DSData> sortedGroup =
-        renderContext.sortedEntities().get(depth).stream()
-          .map(DSData::build)
-          .sorted(
-            Comparator.comparingDouble(
-              (DSData d) -> -(EntityUtils.getPosition(d.e()).y() + d.dc().sortOffset())))
-          .filter(DrawHandler::shouldDraw)
-          .toList();
-
-      if (!sortedGroup.isEmpty()) {
-        drawn.addAll(sortedGroup);
-        ShaderList shaders = renderContext.entityDepthShaders().get(depth);
-        FrameBuffer depthFbo =
-          drawToIntermediateFbo(
-            renderContext, () -> sortedGroup.forEach(x -> drawFinal(renderContext, x)), shaders, sceneWidth, sceneHeight);
-        depthFbos.put(depth, depthFbo);
-      }
-    }
+//    TreeMap<Integer, FrameBuffer> depthFbos = new TreeMap<>();
+//    List<DSData> drawn = new ArrayList<>();
+//    for (Integer depth : renderContext.sortedEntities().keySet()) {
+//      List<DSData> sortedGroup =
+//        renderContext.sortedEntities().get(depth).stream()
+//          .map(DSData::build)
+//          .sorted(
+//            Comparator.comparingDouble(
+//              (DSData d) -> -(EntityUtils.getPosition(d.e()).y() + d.dc().sortOffset())))
+//          .filter(DrawHandler::shouldDraw)
+//          .toList();
+//
+//      if (!sortedGroup.isEmpty()) {
+//        drawn.addAll(sortedGroup);
+//        ShaderList shaders = renderContext.entityDepthShaders().get(depth);
+//        FrameBuffer depthFbo =
+//          drawToIntermediateFbo(
+//            renderContext, () -> sortedGroup.forEach(x -> drawFinal(renderContext, x)), shaders, sceneWidth, sceneHeight);
+//        depthFbos.put(depth, depthFbo);
+//      }
+//    }
 
     // 3. Scene Composition Pass: Draw background layers, the level, then foreground layers
     fboA.begin();
@@ -97,12 +89,12 @@ public class LegacyRenderPass extends RenderPass {
     renderContext.batch().begin();
     renderContext.batch().setColor(Color.WHITE);
 
-    depthFbos
+    renderContext.depthFbos()
       .headMap(DepthLayer.Level.depth(), true)
       .values()
       .forEach(fbo -> drawFboToBatch(renderContext, fbo, sceneWidth, sceneHeight));
     drawFboToBatch(renderContext, levelFbo, sceneWidth, sceneHeight);
-    depthFbos
+    renderContext.depthFbos()
       .tailMap(DepthLayer.Level.depth(), false)
       .values()
       .forEach(fbo -> drawFboToBatch(renderContext, fbo, sceneWidth, sceneHeight));
@@ -114,20 +106,20 @@ public class LegacyRenderPass extends RenderPass {
     fboA.end();
 
     renderContext.FBO_POOL().free(levelFbo);
-    depthFbos.values().forEach(renderContext.FBO_POOL()::free);
+    renderContext.depthFbos().values().forEach(renderContext.FBO_POOL()::free);
 
     // 4. Atmosphere, 5. Post-Processing Pass (Scene Shaders) on the lit scene & Screen Final Draw
     Optional<FrameBuffer> emissive =
-      drawn.stream().anyMatch(d -> EmissiveSprites.mask(d.dc()).isPresent())
+      renderContext.drawn().stream().anyMatch(d -> EmissiveSprites.mask(d.dc()).isPresent())
         ? Optional.of(
-        drawToIntermediateFbo(renderContext, () -> drawEmissive(renderContext, drawn), null, sceneWidth, sceneHeight))
+        drawToIntermediateFbo(renderContext, () -> drawEmissive(renderContext,  renderContext.drawn()), null, sceneWidth, sceneHeight))
         : Optional.empty();
     FrameBuffer bases =
-      drawToIntermediateFbo(renderContext, () -> drawBases(renderContext, drawn), null, sceneWidth, sceneHeight);
+      drawToIntermediateFbo(renderContext, () -> drawBases(renderContext,  renderContext.drawn()), null, sceneWidth, sceneHeight);
     FrameBuffer graded = renderContext.atmosphereRenderer().grade(fboA, emissive, bases, renderContext.batch());
     emissive.ifPresent(renderContext.FBO_POOL()::free);
     renderContext.FBO_POOL().free(bases);
-    drawOverlays(renderContext, graded, drawn);
+    drawOverlays(renderContext, graded, renderContext.drawn());
     FrameBuffer finalFbo =
       applyShadersAndCompose(renderContext, graded, fboB, renderContext.sceneShaders(), sceneWidth, sceneHeight);
 
@@ -169,34 +161,6 @@ public class LegacyRenderPass extends RenderPass {
   }
 
   // DRAW methods
-
-  /**
-   * Draws the final output for an entity, either from its FBO (if shaders were applied) or the
-   * original sprite.
-   *
-   * @param dsd the data record of the entity to draw
-   */
-  private void drawFinal(RenderContext renderContext, final DSData dsd) {
-    FrameBuffer finalFbo = renderContext.entityFboCache().get(dsd.e()
-    );
-
-    if (finalFbo != null) {
-      DrawHandler.drawShaded(renderContext, dsd, finalFbo);
-      // An outlined sprite is kept to cut it out of its outline, see drawOverlays.
-      if (hasOutline(dsd.dc().shaders())) renderContext.outlined().put(dsd, finalFbo);
-      else renderContext.FBO_POOL().free(finalFbo);
-      renderContext.entityFboCache().remove(dsd.e());
-    } else {
-      DrawHandler.draw(renderContext, dsd);
-    }
-  }
-
-  private boolean hasOutline(ShaderList shaders) {
-    for (AbstractShader shader : shaders.getEnabledSorted()) {
-      if (shader instanceof OutlineShader) return true;
-    }
-    return false;
-  }
 
   /**
    * Draws the floor, the contact shadows of the entities standing on it and the dust their feet
