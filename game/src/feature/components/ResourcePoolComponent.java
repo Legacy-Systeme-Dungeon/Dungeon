@@ -53,14 +53,31 @@ public abstract class ResourcePoolComponent implements BarDisplayable {
     return false;
   }
 
+  /**
+   * Restores a given amount of resource to the pool.
+   *
+   * <p>The current resource will not exceed the maximum mana capacity.
+   *
+   * @param amount the amount of mana to restore
+   */
   public void restore(float amount) {
     currentAmount = Math.min(currentAmount + amount, maxAmount);
   }
 
+  /**
+   * Returns the resource restored per second.
+   *
+   * @return the restoration rate per second
+   */
   public float restorePerSecond() {
     return restorePerSecond;
   }
 
+  /**
+   * Sets the resource restored per second.
+   *
+   * @param restorePerSecond the new restoration rate
+   */
   public void restorePerSecond(float restorePerSecond) {
     this.restorePerSecond = restorePerSecond;
   }
