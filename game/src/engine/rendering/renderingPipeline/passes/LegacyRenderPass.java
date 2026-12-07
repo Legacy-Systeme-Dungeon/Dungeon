@@ -14,6 +14,7 @@ import engine.game.ECSManagement;
 import engine.rendering.AtmosphereRenderer;
 import engine.rendering.EmissiveSprites;
 import engine.rendering.WorldOverlay;
+import engine.rendering.renderingPipeline.DrawHandler;
 import engine.rendering.renderingPipeline.RenderContext;
 import engine.rendering.renderingPipeline.RenderPass;
 import engine.rendering.renderingPipeline.entities.DSData;
@@ -33,6 +34,8 @@ import engine.utils.logging.DungeonLogger;
 import feature.utils.EntityUtils;
 
 import java.util.*;
+
+import static engine.rendering.renderingPipeline.DrawHandler.*;
 
 /**
  * Rendering pass made out of the original DrawSystem.renderScene().
@@ -72,7 +75,7 @@ public class LegacyRenderPass extends RenderPass {
           .sorted(
             Comparator.comparingDouble(
               (DSData d) -> -(EntityUtils.getPosition(d.e()).y() + d.dc().sortOffset())))
-          .filter(LegacyRenderPass::shouldDraw)
+          .filter(DrawHandler::shouldDraw)
           .toList();
 
       if (!sortedGroup.isEmpty()) {
@@ -178,14 +181,21 @@ public class LegacyRenderPass extends RenderPass {
     );
 
     if (finalFbo != null) {
-      drawShaded(renderContext, dsd, finalFbo);
+      DrawHandler.drawShaded(renderContext, dsd, finalFbo);
       // An outlined sprite is kept to cut it out of its outline, see drawOverlays.
       if (hasOutline(dsd.dc().shaders())) renderContext.outlined().put(dsd, finalFbo);
       else renderContext.FBO_POOL().free(finalFbo);
       renderContext.entityFboCache().remove(dsd.e());
     } else {
-      draw(renderContext, dsd);
+      DrawHandler.draw(renderContext, dsd);
     }
+  }
+
+  private boolean hasOutline(ShaderList shaders) {
+    for (AbstractShader shader : shaders.getEnabledSorted()) {
+      if (shader instanceof OutlineShader) return true;
+    }
+    return false;
   }
 
   /**
@@ -200,7 +210,7 @@ public class LegacyRenderPass extends RenderPass {
       if (group == null) continue;
       group.stream()
         .map(DSData::build)
-        .filter(LegacyRenderPass::shouldDraw)
+        .filter(DrawHandler::shouldDraw)
         .forEach(d -> renderContext.atmosphereRenderer().drawShadow(renderContext.batch(), d.dc(), d.pc()));
     }
     renderContext.atmosphereRenderer().drawGroundParticles(renderContext.batch());
@@ -297,80 +307,28 @@ public class LegacyRenderPass extends RenderPass {
   }
 
   /**
-   * Draws an entity's shader result at the entity, with the shaders' padding around the sprite.
+   * Subtracts a sprite from its outlined version, which leaves only the outlines. Both must come
+   * from {@link RenderPass#processShaders} with the same shaders, so they match in size and, as outline
+   * shaders pass the sprite through unchanged, in every sprite pixel.
    *
-   * @param dsd the data record of the entity
-   * @param shaded the shader result, rendered by {@link #processShaders}
+   * @param target the sprite with its outlines
+   * @param sprite the sprite without them
    */
-  private static void drawShaded(RenderContext renderContext, final DSData dsd, final FrameBuffer shaded) {
-    Texture fboTexture = shaded.getColorBufferTexture();
-
-    float worldWidth = dsd.dc().getWidth();
-    float worldHeight = dsd.dc().getHeight();
-
-    float padding = dsd.dc().shaders().getTotalPadding();
-    float paddingX = padding / dsd.dc().getSpriteWidth();
-    float paddingY = padding / dsd.dc().getSpriteHeight();
-
-    // Final world size includes padding on all sides
-    Vector2 finalWorldSize =
-      Vector2.of(
-        worldWidth + 2 * paddingX * worldWidth, worldHeight + 2 * paddingY * worldHeight);
-
-    // Scale is being factored into the transformation everywhere except the position, since it is
-    // passed directly to the draw method. Thus, we need to factor it in here to offset the
-    // padding.
-    Point offsetPosition =
-      dsd.pc()
-        .position()
-        .translate(
-          -paddingX * dsd.pc().scale().x() * worldWidth,
-          -paddingY * dsd.pc().scale().y() * worldHeight);
-
-    DrawConfig conf = makeConfig(dsd, finalWorldSize, dsd.pc().scale());
-    draw(renderContext, offsetPosition, fboTexture, conf);
-  }
-
-  /**
-   * Draws the FBO texture at the world position. This method handles the vertical flip required for
-   * FBO textures and applies the world transform using the standard Affine2 transformation.
-   *
-   * @param position the world position where the texture should be drawn
-   * @param texture the region to draw
-   * @param config the {@link DrawConfig} controlling the drawing parameters
-   */
-  public static void draw(RenderContext renderContext, final Point position, final Texture texture, final DrawConfig config) {
-    BlendUtils.setBlending(renderContext.batch());
-    renderContext.fboRegion().setRegion(texture);
-    renderContext.fboRegion().flip(config.mirrored(), true);
-    Affine2 transform = makeTransform(position, config);
-    renderContext.batch()
-      .setColor(config.tintColor() != -1 ? ColorUtils.pmaColor(config.tintColor()) : Color.WHITE);
-    renderContext.batch().draw(renderContext.fboRegion(), config.size().x(), config.size().y(), transform);
-  }
-
-  private static void draw(RenderContext renderContext, final DSData dsd) {
-    Sprite sprite = dsd.dc().getSprite();
-    DrawConfig conf =
-      makeConfig(dsd, Vector2.of(dsd.dc().getWidth(), dsd.dc().getHeight()), dsd.pc().scale());
-    draw(renderContext, dsd.pc().position(), sprite, conf);
-  }
-
-  /**
-   * Draws a sprite at a given position with the specified configuration and rotation.
-   *
-   * <p>The sprite will only be drawn if its position is within the camera's frustum.
-   *
-   * @param position the world position where the sprite should be drawn
-   * @param sprite the {@link Sprite} to draw
-   * @param config the {@link DrawConfig} controlling scaling, tint, and offset
-   */
-  public static void draw(RenderContext renderContext, final Point position, final Sprite sprite, final DrawConfig config) {
-    BlendUtils.setBlending(renderContext.batch());
-    Affine2 transform = makeTransform(position, config);
-    renderContext.batch()
-      .setColor(config.tintColor() != -1 ? ColorUtils.pmaColor(config.tintColor()) : Color.WHITE);
-    renderContext.batch().draw(sprite, config.size().x(), config.size().y(), transform);
+  public static void cutOut(RenderContext renderContext, FrameBuffer target, FrameBuffer sprite) {
+    int width = target.getWidth();
+    int height = target.getHeight();
+    renderContext.fboProjectionMatrix().setToOrtho2D(0, 0, width, height);
+    target.begin();
+    renderContext.fboBatch().setProjectionMatrix(renderContext.fboProjectionMatrix());
+    renderContext.fboBatch().begin();
+    renderContext.fboBatch().setBlendFunction(GL20.GL_ONE, GL20.GL_ONE);
+    Gdx.gl.glBlendEquation(GL20.GL_FUNC_REVERSE_SUBTRACT);
+    renderContext.fboRegion().setRegion(sprite.getColorBufferTexture());
+    renderContext.fboRegion().flip(false, true);
+    renderContext.fboBatch().draw(renderContext.fboRegion(), 0, 0, width, height);
+    renderContext.fboBatch().end();
+    Gdx.gl.glBlendEquation(GL20.GL_FUNC_ADD);
+    target.end();
   }
 
   /**
@@ -421,125 +379,9 @@ public class LegacyRenderPass extends RenderPass {
     renderContext.atmosphereRenderer().endBases(renderContext.batch());
   }
 
-
-  // UTILITIES
-
-  /**
-   * Subtracts a sprite from its outlined version, which leaves only the outlines. Both must come
-   * from {@link #processShaders} with the same shaders, so they match in size and, as outline
-   * shaders pass the sprite through unchanged, in every sprite pixel.
-   *
-   * @param target the sprite with its outlines
-   * @param sprite the sprite without them
-   */
-  private static void cutOut(RenderContext renderContext, FrameBuffer target, FrameBuffer sprite) {
-    int width = target.getWidth();
-    int height = target.getHeight();
-    renderContext.fboProjectionMatrix().setToOrtho2D(0, 0, width, height);
-    target.begin();
-    renderContext.fboBatch().setProjectionMatrix(renderContext.fboProjectionMatrix());
-    renderContext.fboBatch().begin();
-    renderContext.fboBatch().setBlendFunction(GL20.GL_ONE, GL20.GL_ONE);
-    Gdx.gl.glBlendEquation(GL20.GL_FUNC_REVERSE_SUBTRACT);
-    renderContext.fboRegion().setRegion(sprite.getColorBufferTexture());
-    renderContext.fboRegion().flip(false, true);
-    renderContext.fboBatch().draw(renderContext.fboRegion(), 0, 0, width, height);
-    renderContext.fboBatch().end();
-    Gdx.gl.glBlendEquation(GL20.GL_FUNC_ADD);
-    target.end();
-  }
-
-  /**
-   * Checks if an entity should be drawn. By checking:
-   *
-   * <ol>
-   *   <li>The entity itself is visible
-   *   <li>Any corner of the sprite is visible
-   * </ol>
-   *
-   * @param data the components of the entity to check
-   * @return true if the entity should be drawn, false otherwise
-   * @see DrawComponent#isVisible()
-   */
-  private static boolean shouldDraw(DSData data) {
-    if (!data.dc().isVisible()) {
-      return false;
-    }
-
-    Rectangle cameraBounds = CameraSystem.getCameraWorldBounds();
-
-    Point pos = data.pc().position();
-    float width = data.dc().getWidth() * data.pc().scale().x();
-    float height = data.dc().getHeight() * data.pc().scale().y();
-    List<Point> corners =
-      List.of(
-        pos.translate(0, 0),
-        pos.translate(width, 0),
-        pos.translate(0, height),
-        pos.translate(width, height));
-    Point entityCenter = EntityUtils.getPosition(data.e());
-
-    return Game.currentLevel()
-      .map(
-        level ->
-          cameraBounds.intersects(new Rectangle(width, height, pos.x(), pos.y()))
-            || corners.stream().anyMatch(cameraBounds::contains)
-            || level.tileAt(entityCenter).filter(tile -> tile.visible()).isPresent())
-      .orElse(false);
-  }
-
-  private static Affine2 makeTransform(Point pos, DrawConfig cfg) {
-    float scaleX = cfg.scale().x() * (cfg.mirrored() ? -1f : 1f);
-    float scaleY = cfg.scale().y();
-    return new Affine2()
-      .setToTranslation(pos.x(), pos.y())
-      .scale(scaleX, scaleY)
-      .translate(cfg.mirrored() ? cfg.size().x() * -1 : 0f, 0f) // adjust for mirroring offset
-      .translate(cfg.size().x() / 2f, cfg.size().y() / 2f)
-      .rotate(cfg.rotation())
-      .translate(-cfg.size().x() / 2f, -cfg.size().y() / 2f);
-  }
-
-  private static DrawConfig makeConfig(DSData dsd, Vector2 size, Vector2 scale) {
-    return new DrawConfig(
-      Vector2.ZERO,
-      size,
-      scale,
-      dsd.dc().tintColor(),
-      dsd.dc().currentAnimation().getConfig().mirrored(),
-      dsd.pc().rotation());
-  }
-
-  /**
-   * The areas the scene shaders currently black out, see {@link LevelHideShader}.
-   *
-   * @return the hidden areas
-   */
-  private static List<Rectangle> hiddenAreas(RenderContext renderContext) {
-    List<Rectangle> areas = new ArrayList<>();
-    for (AbstractShader shader : renderContext.sceneShaders().getEnabledSorted()) {
-      if (shader instanceof LevelHideShader hide && hide.hiding()) areas.add(hide.region());
-    }
-    return areas;
-  }
-
   private static boolean isUpright(DrawComponent dc) {
     // Floor decals and plates lie flat; overhead effects and flying entities float.
     return dc.depth() >= DepthLayer.Normal.depth() && dc.depth() < DepthLayer.AbovePlayer.depth();
   }
 
-  // TODO: we only need the grounded depths. pass that instead
-  private static boolean isGrounded(RenderContext renderContext, DrawComponent dc) {
-    for (int depth : renderContext.GROUNDED_DEPTHS()) {
-      if (dc.depth() == depth) return true;
-    }
-    return false;
-  }
-
-  private static boolean hasOutline(ShaderList shaders) {
-    for (AbstractShader shader : shaders.getEnabledSorted()) {
-      if (shader instanceof OutlineShader) return true;
-    }
-    return false;
-  }
 }
