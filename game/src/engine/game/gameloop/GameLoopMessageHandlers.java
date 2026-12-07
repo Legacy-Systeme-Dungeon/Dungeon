@@ -63,8 +63,16 @@ public final class GameLoopMessageHandlers {
   private static final DungeonLogger LOGGER =
       DungeonLogger.getLogger(GameLoopMessageHandlers.class);
 
+  /** Prevents instantiation of this utility class. */
   private GameLoopMessageHandlers() {}
 
+  /**
+   * Registers handlers for messages received by the game-loop client.
+   *
+   * @param dispatcher dispatcher that receives the message-handler registrations
+   * @param initialWorldCompleteHandler callback invoked when the initial world transfer completes
+   * @param placeOnLevelStart callback used to position a player after a level change
+   */
   public static void register(
       MessageDispatcher dispatcher,
       Runnable initialWorldCompleteHandler,
@@ -447,14 +455,32 @@ public final class GameLoopMessageHandlers {
         });
   }
 
+  /**
+   * Returns the client state attached to a session, if the session has one.
+   *
+   * @param ctx session that received the message, or {@code null}
+   * @return the session's client state, or an empty optional when none is available
+   */
   private static Optional<ClientState> clientState(Session ctx) {
     return ctx == null ? Optional.empty() : ctx.clientState();
   }
 
+  /**
+   * Adds an entity ID to the client state's set of network-synchronized entities.
+   *
+   * @param ctx session whose client state should track the entity
+   * @param entityId ID of the network-synchronized entity
+   */
   private static void trackNetworkEntity(Session ctx, int entityId) {
     clientState(ctx).ifPresent(state -> state.trackNetworkEntity(entityId));
   }
 
+  /**
+   * Removes an entity ID from the client state's set of network-synchronized entities.
+   *
+   * @param ctx session whose client state should stop tracking the entity
+   * @param entityId ID of the network-synchronized entity
+   */
   private static void untrackNetworkEntity(Session ctx, int entityId) {
     clientState(ctx).ifPresent(state -> state.untrackNetworkEntity(entityId));
   }
