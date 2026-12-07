@@ -459,6 +459,15 @@ public final class GameLoopMessageHandlers {
     clientState(ctx).ifPresent(state -> state.untrackNetworkEntity(entityId));
   }
 
+  /**
+   * Removes network-synchronized entities that are absent from an authoritative snapshot.
+   *
+   * <p>Only entities tracked by the client state are considered; local entities are left untouched.
+   * Removed entities are also removed from the client's tracked entity IDs.
+   *
+   * @param state client state containing the tracked network entity IDs
+   * @param snapshot authoritative snapshot whose entity IDs define the current network entities
+   */
   public static void reconcileNetworkEntities(ClientState state, SnapshotMessage snapshot) {
     Set<Integer> snapshotEntityIds = new HashSet<>();
     snapshot.entities().forEach(entityState -> snapshotEntityIds.add(entityState.entityId()));
@@ -469,6 +478,16 @@ public final class GameLoopMessageHandlers {
     }
   }
 
+  /**
+   * Creates a snapshot containing only the entities changed by a delta, using materialized state.
+   *
+   * <p>The level state is taken from the delta's materialized snapshot so it includes the complete
+   * resulting level state.
+   *
+   * @param delta delta snapshot identifying the changed entities
+   * @param materializedSnapshot complete snapshot after applying the delta to its baseline
+   * @return a snapshot containing changed entities and the resulting level state
+   */
   public static SnapshotMessage changedSnapshotForDelta(
       DeltaSnapshotMessage delta, SnapshotMessage materializedSnapshot) {
     Set<Integer> changedEntityIds = new HashSet<>();
