@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.badlogic.gdx.scenes.scene2d.Group;
 import engine.Entity;
 import engine.Game;
+import engine.game.gameloop.GameLoopMessageHandlers;
 import engine.level.utils.Coordinate;
 import engine.network.MessageDispatcher;
 import engine.network.NetworkTelemetry;
@@ -120,7 +121,7 @@ public class GameLoopNetworkReconciliationTest {
             List.of(EntityState.builder().entityId(keptNetworkEntity.id()).build()),
             new LevelState(Set.of()));
 
-    GameLoop.reconcileNetworkEntities(state, fullSnapshot);
+    GameLoopMessageHandlers.reconcileNetworkEntities(state, fullSnapshot);
 
     assertTrue(Game.findEntityById(keptNetworkEntity.id()).isPresent());
     assertTrue(Game.findEntityById(localEntity.id()).isPresent());
@@ -158,7 +159,8 @@ public class GameLoopNetworkReconciliationTest {
     SnapshotMessage materializedSnapshot =
         SnapshotDeltaCompressor.materializeSnapshot(baseline, delta);
 
-    SnapshotMessage changedSnapshot = GameLoop.changedSnapshotForDelta(delta, materializedSnapshot);
+    SnapshotMessage changedSnapshot =
+        GameLoopMessageHandlers.changedSnapshotForDelta(delta, materializedSnapshot);
 
     assertEquals(1, changedSnapshot.entities().size());
     EntityState changedEntity = changedSnapshot.entities().getFirst();
