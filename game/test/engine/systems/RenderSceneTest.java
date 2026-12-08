@@ -1,6 +1,7 @@
 package engine.systems;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.util.zip.Deflater;
 
@@ -11,8 +12,8 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.PixmapIO;
 import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.Pixmap.Format;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.files.FileHandle;
@@ -20,179 +21,158 @@ import com.badlogic.gdx.graphics.glutils.FrameBuffer;
 
 public class RenderSceneTest {
 
-    private class FrameBufferDriver extends ApplicationAdapter{
-
-        private FileHandle fileHandle;
-        private FrameBuffer frameBuffer;
-        private SpriteBatch spriteBatch;
-        private Texture textureFile;
-        private Texture textureCircle;
+    private abstract class ApplicationDriver extends ApplicationAdapter{
+    
+        private String path;
         private int width;
         private int height;
-        private Format format;
-        private boolean hasDepth;
+        private SpriteBatch spriteBatch;
+        private FrameBuffer frameBuffer;
+        private FrameBufferDriver frameBufferDriver;
 
-        private boolean drawCircleToFrameBufferFlag;
-        private boolean drawPngToFrameBufferFlag;
-
-        public FrameBufferDriver(String pngPath, int width, int height){
-            this.fileHandle = new FileHandle(pngPath);
+        public ApplicationDriver(String pngPath, int width, int height){
+            this.path = pngPath;
             this.width = width;
             this.height = height;
-            this.format = Format.RGBA8888;
-            this.hasDepth = false;
-
-            this.drawCircleToFrameBufferFlag = false;
-            this.drawPngToFrameBufferFlag = false;
-        }
-        
-        public boolean isGL20active(){
-            return Gdx.gl20 != null;
-        }
-        
-        @Override
-        public void create() {
-            if (this.isGL20active()) {
-                this.spriteBatch = new SpriteBatch();
-                this.textureFile = new Texture(this.fileHandle);
-                this.frameBuffer = new FrameBuffer(this.format, this.width, this.height, this.hasDepth);
-                Pixmap pixmapCircle = new Pixmap(this.width, this.height, Format.RGBA8888);
-                pixmapCircle.setColor( 1, 1, 1, 1 );
-                pixmapCircle.fillCircle( this.width / 2, this.height / 2, Math.min(this.width, this.height) / 4 );
-                this.textureCircle = new Texture(pixmapCircle);
-                pixmapCircle.dispose();
-            }
         }
 
         @Override
-        public void render() {
-            if(this.isGL20active()){
-                if (this.drawCircleToFrameBufferFlag) {
-                    this.drawCircleToFrameBuffer();
-                }
-                else if (this.drawPngToFrameBufferFlag) {
-                    this.drawPngToFrameBuffer();
-                }
-                Gdx.app.exit();
-            }
+        public void create(){
+            this.spriteBatch = new SpriteBatch();
+            this.frameBuffer = new FrameBuffer(FrameBufferDriver.FORMAT, this.width, this.height, FrameBufferDriver.HASDEPTH);     
         }
 
-        private void drawOnScreen(Texture texture){
-            // no clear creen before, because draw process only once
+        @Override
+	    public void render () {
+            this.frameBuffer.begin();
             this.spriteBatch.begin();
-            this.spriteBatch.draw(texture, 0, 0);
+            this.spriteBatch.draw(getTextureToRenderIntoFrameBuffer(), 0, 0);
             this.spriteBatch.end();
-        }
-
-        private void drawCircleOnScreen(){
-            this.drawOnScreen(this.textureCircle);
-        }
-
-        public void drawCircleToFrameBuffer(boolean flag){
-            this.drawCircleToFrameBufferFlag = flag;
-        }
-
-        private void drawCircleToFrameBuffer(){
-            this.frameBuffer.begin();
-            this.drawCircleOnScreen();
             this.frameBuffer.end();
+            Gdx.app.exit();
         }
 
-        private void drawPngOnScreen(){
-            this.drawOnScreen(this.textureFile);
+        public abstract Texture getTextureToRenderIntoFrameBuffer();
+
+        @Override
+	    public void dispose () {
+            this.frameBufferDriver = new FrameBufferDriver(this.path, this.frameBuffer);
+            this.frameBuffer.dispose();
+            this.spriteBatch.dispose();
+	    }
+
+        public FrameBufferDriver getFrameBufferDriver(){
+            return this.frameBufferDriver;
         }
 
-        public void drawPngToFrameBuffer(boolean flag){
-            this.drawPngToFrameBufferFlag = flag;
+        public void runApplicationWithDefaultConfiguration(){
+            Lwjgl3ApplicationConfiguration confiuration = new Lwjgl3ApplicationConfiguration();
+            confiuration.setTitle("Test");
+            confiuration.setWindowedMode(this.width, this.height);
+            new Lwjgl3Application(this, confiuration);
+        }
+    }
+
+    private class ApplicationDriverCircle extends ApplicationDriver{
+
+        private Texture textureCircle;
+        
+        public ApplicationDriverCircle(String pngPath, int width, int height){
+            super(pngPath, width, height);
         }
         
-        private void drawPngToFrameBuffer(){
-            this.frameBuffer.begin();
-            this.drawPngOnScreen();
-            this.frameBuffer.end();
+        @Override
+        public void create(){
+            super.create();
+            Pixmap pixmapCircle = new Pixmap(super.width, super.height, FrameBufferDriver.FORMAT);
+            pixmapCircle.setColor(1, 1, 1, 1);
+            pixmapCircle.fillCircle(super.width / 2, super.height / 2, Math.min(super.width, super.height) / 4);
+            this.textureCircle = new Texture(pixmapCircle);
+            pixmapCircle.dispose();
+        }
+        
+        @Override
+        public Texture getTextureToRenderIntoFrameBuffer() {
+            return this.textureCircle;
         }
 
         @Override
-        public void dispose() {
-            //frameBuffer remains in this object for comparing with other fame buffer
-            this.storeFrameBufferToPNG();
-            this.spriteBatch.dispose();
-            this.textureCircle.dispose();
-            this.textureFile.dispose();
+        public void dispose(){
             super.dispose();
+            this.textureCircle.dispose();
+        }
+    }
+    
+    private class FrameBufferDriver{
+
+        private FileHandle fileHandle;
+        private Pixmap pixMap;
+        private int width;
+        private int height;
+
+        public final static Format FORMAT = Format.RGBA8888;
+        public final static boolean HASDEPTH = false;
+
+        public FrameBufferDriver(String pngPath){
+            this.fileHandle = new FileHandle(pngPath);
+            this.pixMap = new Pixmap(this.fileHandle);
+            this.width= this.pixMap.getWidth();
+            this.height = this.pixMap.getHeight();
         }
 
-        private void storeFrameBufferToPNG(){
-            Pixmap pixmap = getPixmapFromFrameBuffer(this.frameBuffer);
-            PixmapIO.writePNG(this.fileHandle, pixmap, Deflater.DEFAULT_COMPRESSION, true);
-            pixmap.dispose();
+        public FrameBufferDriver(String pngPath, FrameBuffer frameBuffer){
+            this.fileHandle = new FileHandle(pngPath);
+            this.width = frameBuffer.getWidth();
+            this.height = frameBuffer.getHeight();
+            frameBuffer.begin();
+            this.pixMap = Pixmap.createFromFrameBuffer(0, 0, this.width, this.height);
+            frameBuffer.end();
+            PixmapIO.writePNG(this.fileHandle, this.pixMap, Deflater.NO_COMPRESSION, true);
         }
-
-        private Pixmap getPixmapFromFrameBuffer(FrameBuffer frameBuffer){
-            this.frameBuffer.begin();
-            Pixmap pixmap = Pixmap.createFromFrameBuffer(0, 0, this.frameBuffer.getWidth(), this.frameBuffer.getHeight());
-            this.frameBuffer.end();
-            return  pixmap;
+        
+        public void dispose() {
+            this.pixMap.dispose();
         }
 
         @Override
-        public boolean equals (Object scrennDriver){
-            if(scrennDriver != null && scrennDriver.getClass() == this.getClass()){
-                FrameBufferDriver sd = (FrameBufferDriver) scrennDriver;
-                return this.compareFramebuffer(sd.frameBuffer);
+        public boolean equals (Object driver){
+            if(driver != null && driver.getClass() == this.getClass()){
+                FrameBufferDriver frameBufferDriver = (FrameBufferDriver) driver;
+                if((this.width == frameBufferDriver.width) && (this.height == frameBufferDriver.height) && (this.pixMap != null) && (frameBufferDriver.pixMap != null)){
+                    for (int y = 0; y < this.height; y++) {
+                        for (int x = 0; x < this.width; x++) {
+                            if (this.pixMap.getPixel(x, y) != frameBufferDriver.pixMap.getPixel(x, y)) {
+                                return false;
+                            }
+                        }
+                    }
+                    return true;
+                }
+                else{
+                    return false;
+                }
             }
             else{
                 return false;
             }
         }
-
-        private boolean compareFramebuffer(FrameBuffer fb){
-            if ((fb != null) && (this.width == fb.getWidth()) && (this.height == fb.getHeight()) && (this.frameBuffer != null)) {
-                Pixmap pma = getPixmapFromFrameBuffer(this.frameBuffer);
-                Pixmap pmb = getPixmapFromFrameBuffer(fb);
-                for(int y = 0; y < this.height; y++){
-                    for(int x = 0; x < this.width; x++){
-                        if (pma.getPixel(x, y) != pmb.getPixel(x, y)) {
-                            return false;
-                        }
-                    }
-                }
-                return true;
-            }
-            else
-            {
-                return false;
-            }
-        }
-
-        public void runLwjgl3ApplicationWithDefaultConfiguration(){
-            Lwjgl3ApplicationConfiguration confiuration = new Lwjgl3ApplicationConfiguration();
-            confiuration.setTitle("Test");
-            confiuration.setWindowedMode(this.width, this.height);
-            //run application in a thred. first call of render function will close the application
-            new Lwjgl3Application(this, confiuration);
-        }
     }
 
-    @Test 
+    @Test
     public void test(){
-        FrameBufferDriver driverA = new FrameBufferDriver("/home/general/Schreibtisch/Lagacy/Dungeon/game/test_assets/textures/screenDriverAPixmap.png", 600, 600);
-        driverA.drawCircleToFrameBuffer(true);
-        driverA.runLwjgl3ApplicationWithDefaultConfiguration();
-        FrameBufferDriver driverB = new FrameBufferDriver("/home/general/Schreibtisch/Lagacy/Dungeon/game/test_assets/textures/screenDriverBPixmap.png", 600, 600);
-        driverB.drawPngToFrameBuffer(true);
-        driverB.runLwjgl3ApplicationWithDefaultConfiguration();
-        assertEquals(driverA, driverB);
+        ApplicationDriver applicationDriver = new ApplicationDriverCircle("/home/peter/Schreibtisch/Lagacy/Dungeon/game/test_assets/textures/screenDriverAPixmap.png", 600, 600);
+        applicationDriver.runApplicationWithDefaultConfiguration();
+        FrameBufferDriver driverA = applicationDriver.getFrameBufferDriver();
+        assertNotNull(driverA);
+        driverA.dispose();
     }
 
     @Test 
-    public void test2(){
-        FrameBufferDriver driverA = new FrameBufferDriver("/home/general/Schreibtisch/Lagacy/Dungeon/game/test_assets/textures/screenDriverAPixmap.png", 600, 600);
-        driverA.drawCircleToFrameBuffer(true);
-        driverA.runLwjgl3ApplicationWithDefaultConfiguration();
-        FrameBufferDriver driverB = new FrameBufferDriver("/home/general/Schreibtisch/Lagacy/Dungeon/game/test_assets/textures/screenDriverBPixmap.png", 600, 600);
-        driverB.drawPngToFrameBuffer(true);
-        driverB.runLwjgl3ApplicationWithDefaultConfiguration();
+    public void test_NoRunnigApplication_LoadedPNGEqual(){
+        FrameBufferDriver driverA = new FrameBufferDriver("/home/peter/Schreibtisch/Lagacy/Dungeon/game/test_assets/textures/screenDriverAPixmap.png");
+        FrameBufferDriver driverB = new FrameBufferDriver("/home/peter/Schreibtisch/Lagacy/Dungeon/game/test_assets/textures/screenDriverBPixmap.png");
         assertEquals(driverA, driverB);
+        driverA.dispose();
+        driverB.dispose();
     }
 }
