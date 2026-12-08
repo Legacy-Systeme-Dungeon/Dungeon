@@ -139,6 +139,10 @@ public final class DrawSystem extends System implements Disposable {
     return INSTANCE;
   }
 
+  public void putEntityFboCache(Entity entity, FrameBuffer fbo){
+    entityFboCache.put(entity, fbo);
+  }
+
   /** Create a new DrawSystem. */
   private DrawSystem() {
     super(AuthoritativeSide.BOTH, DrawComponent.class, PositionComponent.class);
@@ -762,7 +766,7 @@ public final class DrawSystem extends System implements Disposable {
    *
    * @param dsd the data record of the entity to draw
    */
-  private void drawFinal(final DSData dsd) {
+  protected void drawFinal(final DSData dsd) {
     FrameBuffer finalFbo = entityFboCache.get(dsd.e);
 
     if (finalFbo != null) {
@@ -782,7 +786,7 @@ public final class DrawSystem extends System implements Disposable {
    * @param dsd the data record of the entity
    * @param shaded the shader result, rendered by {@link #processShaders}
    */
-  private void drawShaded(final DSData dsd, final FrameBuffer shaded) {
+  protected void drawShaded(final DSData dsd, final FrameBuffer shaded) {
     Texture fboTexture = shaded.getColorBufferTexture();
 
     float worldWidth = dsd.dc.getWidth();
