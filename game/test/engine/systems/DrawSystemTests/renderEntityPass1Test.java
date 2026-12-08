@@ -124,14 +124,16 @@ public class renderEntityPass1Test {
 
   @Test
   void areEntitiesAddedToPositionsInAtmosphereRenderer(){
-
+    //Arrange
     AtmosphereRenderer ar = new AtmosphereRenderer();
     Point mockedPoint = new Point(2.0f, 1.0f);
+
     when(pc.position()).thenReturn(mockedPoint);
     ar.addEntity(entity, dc, pc, true);
     Point pointInPositions = ar.getPosition(entity);
-    assertEquals(mockedPoint, pointInPositions);
 
+    //Assert
+    assertEquals(mockedPoint, pointInPositions);
   }
 
 
