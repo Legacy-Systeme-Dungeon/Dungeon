@@ -100,10 +100,10 @@ public final class DrawSystem extends System implements Disposable {
   private final Matrix4 fboProjectionMatrix = new Matrix4();
   private final TextureRegion fboRegion = new TextureRegion();
   private final Sprite emissiveSprite = new Sprite();
-  private final Map<Entity, FrameBuffer> entityFboCache = new HashMap<>();
+  final Map<Entity, FrameBuffer> entityFboCache = new HashMap<>();
   // Entities with an outline this frame and their sprites without it; the outlines are drawn over
   // the lit scene.
-  private final Map<DSData, FrameBuffer> outlined = new LinkedHashMap<>();
+  final Map<DSData, FrameBuffer> outlined = new LinkedHashMap<>();
 
   // Shaders applied to the level layer
   private final ShaderList levelShaders = new ShaderList();
@@ -850,7 +850,7 @@ public final class DrawSystem extends System implements Disposable {
     batch().draw(sprite, config.size().x(), config.size().y(), transform);
   }
 
-  private void draw(final DSData dsd) {
+  void draw(final DSData dsd) {
     Sprite sprite = dsd.dc.getSprite();
     DrawConfig conf =
         makeConfig(dsd, Vector2.of(dsd.dc.getWidth(), dsd.dc.getHeight()), dsd.pc.scale());
@@ -1046,7 +1046,7 @@ public final class DrawSystem extends System implements Disposable {
     return areas;
   }
 
-  private static boolean hasOutline(ShaderList shaders) {
+  protected static boolean hasOutline(ShaderList shaders) {
     for (AbstractShader shader : shaders.getEnabledSorted()) {
       if (shader instanceof OutlineShader) return true;
     }
