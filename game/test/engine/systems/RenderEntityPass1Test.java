@@ -213,4 +213,46 @@ class RenderEntityPass1Test {
       assertTrue(drawSystem.shouldDraw(ds));
     }
   }
+
+  @Test
+  void shouldNotDrawWhenEntityIsOutsideCamera() {
+    doNothing().when(ar).addEntity(any(), any(), any(), anyBoolean());
+
+    Point p = new Point(200.0f, 200.0f);
+    when(pc.position()).thenReturn(p);
+
+    when(dc.getWidth()).thenReturn(20.0f);
+    when(dc.getHeight()).thenReturn(20.0f);
+
+    Vector2 vec = mock(Vector2.class);
+    when(pc.scale()).thenReturn(vec);
+    when(vec.x()).thenReturn(1.0f);
+    when(vec.y()).thenReturn(1.0f);
+
+    when(dc.shaders()).thenReturn(sl);
+    when(sl.hasEnabledShaders()).thenReturn(true);
+
+    when(dc.isVisible()).thenReturn(true);
+
+    try (MockedStatic<CameraSystem> mockedCS =
+                 Mockito.mockStatic(CameraSystem.class);
+         MockedStatic<EntityUtils> mockedEU =
+                 Mockito.mockStatic(EntityUtils.class);
+         MockedStatic<Game> mockedGame =
+                 Mockito.mockStatic(Game.class)) {
+
+      mockedCS.when(CameraSystem::getCameraWorldBounds)
+              .thenReturn(new Rectangle(100f, 100f, 20f, 20f));
+
+      mockedEU.when(() -> EntityUtils.getPosition(any()))
+              .thenReturn(p);
+
+      mockedGame.when(Game::currentLevel)
+              .thenReturn(Optional.of(level));
+
+      DrawSystem.DSData ds = new DrawSystem.DSData(entity, dc, pc);
+
+      assertFalse(drawSystem.shouldDraw(ds));
+    }
+  }
 }
