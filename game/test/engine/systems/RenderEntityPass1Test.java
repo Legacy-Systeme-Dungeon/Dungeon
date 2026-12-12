@@ -1,19 +1,26 @@
 package engine.systems;
 
 import engine.Entity;
+import engine.Game;
 import engine.components.DrawComponent;
 import engine.components.PositionComponent;
 import engine.rendering.AtmosphereRenderer;
 import engine.utils.Point;
+import engine.utils.Rectangle;
+import engine.utils.Vector2;
 import engine.utils.components.MissingComponentException;
 import engine.utils.components.draw.shader.ShaderList;
+import feature.utils.EntityUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
+import org.mockito.Mockito;
 
 
 import java.lang.reflect.Field;
 import java.util.Optional;
+import engine.level.elements.ILevel;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -28,6 +35,7 @@ class RenderEntityPass1Test {
   private PositionComponent pc;
   private ShaderList sl;
   private AtmosphereRenderer ar;
+  private ILevel level;
 
   @BeforeEach
   void setup() throws Exception {
@@ -37,6 +45,8 @@ class RenderEntityPass1Test {
     dc = mock(DrawComponent.class);
     pc = mock(PositionComponent.class);
     sl = mock(ShaderList.class);
+
+    level = mock(ILevel.class);
 
     //Reflections
     Field field = DrawSystem.class.getDeclaredField("atmosphere");
@@ -57,8 +67,6 @@ class RenderEntityPass1Test {
     doNothing().when(drawSystem)
       .processShaderPassesSingleEntity(any());
 
-    doReturn(true).when(drawSystem)
-      .shouldDraw(any());
   }
 
   @AfterEach
@@ -164,4 +172,45 @@ class RenderEntityPass1Test {
       .processShaderPassesSingleEntity(any());
   }
 
+  @Test
+  void shouldDrawWhenEntityIsInsideCamera() {
+    doNothing().when(ar).addEntity(any(), any(), any(), anyBoolean());
+
+    Point p = new Point(20.0f, 20.0f);
+    when(pc.position()).thenReturn(p);
+
+    when(dc.getWidth()).thenReturn(20.0f);
+    when(dc.getHeight()).thenReturn(20.0f);
+
+    Vector2 vec = mock(Vector2.class);
+    when(pc.scale()).thenReturn(vec);
+    when(vec.x()).thenReturn(1.0f);
+    when(vec.y()).thenReturn(1.0f);
+
+    when(dc.shaders()).thenReturn(sl);
+    when(sl.hasEnabledShaders()).thenReturn(true);
+
+    when(dc.isVisible()).thenReturn(true);
+
+    try (MockedStatic<CameraSystem> mockedCS =
+                 Mockito.mockStatic(CameraSystem.class);
+         MockedStatic<EntityUtils> mockedEU =
+                 Mockito.mockStatic(EntityUtils.class);
+         MockedStatic<Game> mockedGame =
+                 Mockito.mockStatic(Game.class)) {
+
+      mockedCS.when(CameraSystem::getCameraWorldBounds)
+              .thenReturn(new Rectangle(100f, 100f, 20f, 20f));
+
+      mockedEU.when(() -> EntityUtils.getPosition(any()))
+              .thenReturn(p);
+
+      mockedGame.when(Game::currentLevel)
+              .thenReturn(Optional.of(level));
+
+      DrawSystem.DSData ds = new DrawSystem.DSData(entity, dc, pc);
+
+      assertTrue(drawSystem.shouldDraw(ds));
+    }
+  }
 }
