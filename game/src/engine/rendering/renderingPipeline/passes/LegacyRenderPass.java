@@ -43,6 +43,7 @@ public class LegacyRenderPass extends RenderPass {
     // renderEntitiesPass1(renderContext); // This step makes positional shadows work
     // renderContext.atmosphereRenderer().hide(hiddenAreas(renderContext));
 
+    //can be called foreach pass individually
     int sceneWidth = renderContext.atmosphereRenderer().width();
     int sceneHeight = renderContext.atmosphereRenderer().height();
 
@@ -54,8 +55,8 @@ public class LegacyRenderPass extends RenderPass {
     setTextureFiltering(fboB.getColorBufferTexture());
 
     // 1. Render Level to its FBO and apply level shaders
-    FrameBuffer levelFbo =
-      drawToIntermediateFbo(renderContext, () -> drawLevel(renderContext), renderContext.levelShaders(), sceneWidth, sceneHeight);
+    // FrameBuffer levelFbo =
+    //  drawToIntermediateFbo(renderContext, () -> drawLevel(renderContext), renderContext.levelShaders(), sceneWidth, sceneHeight);
 
     // 2. Render each Entity Depth Group to its FBO and apply depth shaders
 //    TreeMap<Integer, FrameBuffer> depthFbos = new TreeMap<>();
@@ -93,7 +94,7 @@ public class LegacyRenderPass extends RenderPass {
       .headMap(DepthLayer.Level.depth(), true)
       .values()
       .forEach(fbo -> drawFboToBatch(renderContext, fbo, sceneWidth, sceneHeight));
-    drawFboToBatch(renderContext, levelFbo, sceneWidth, sceneHeight);
+    drawFboToBatch(renderContext, renderContext.levelFbo(), sceneWidth, sceneHeight);
     renderContext.depthFbos()
       .tailMap(DepthLayer.Level.depth(), false)
       .values()
@@ -105,7 +106,7 @@ public class LegacyRenderPass extends RenderPass {
     renderContext.batch().end();
     fboA.end();
 
-    renderContext.FBO_POOL().free(levelFbo);
+    renderContext.FBO_POOL().free(renderContext.levelFbo());
     renderContext.depthFbos().values().forEach(renderContext.FBO_POOL()::free);
 
     // 4. Atmosphere, 5. Post-Processing Pass (Scene Shaders) on the lit scene & Screen Final Draw

@@ -22,14 +22,11 @@ import engine.components.PositionComponent;
 import engine.input.CursorUtils;
 import engine.rendering.AtmosphereRenderer;
 import engine.rendering.renderingPipeline.Counter;
-import engine.rendering.renderingPipeline.passes.EntityDepthGroupRenderPass;
-import engine.rendering.renderingPipeline.passes.HiddenAreasRenderPass;
-import engine.rendering.renderingPipeline.passes.LegacyRenderPass;
+import engine.rendering.renderingPipeline.passes.*;
 import engine.rendering.renderingPipeline.RenderContext;
 import engine.rendering.renderingPipeline.RenderPass;
 import engine.rendering.renderingPipeline.entities.DSData;
 import engine.rendering.renderingPipeline.entities.EntityVisibilityChecker;
-import engine.rendering.renderingPipeline.passes.EntityRenderPass;
 import engine.utils.Point;
 import engine.utils.Rectangle;
 import engine.utils.Vector2;
@@ -410,13 +407,16 @@ public final class DrawSystem extends System implements Disposable {
 
     // TODO use the Rendering Pipeline
     EntityVisibilityChecker etVisChecker = new EntityVisibilityChecker();
+
     RenderPass etPass = new EntityRenderPass(etVisChecker);
     RenderPass hiddenAreasPass = new HiddenAreasRenderPass();
+    RenderPass levelPass = new LevelRenderPass(etVisChecker);
     RenderPass edgRenderPass = new EntityDepthGroupRenderPass();
     RenderPass pass = new LegacyRenderPass();
 
     etPass.render(context);
     hiddenAreasPass.render(context);
+    levelPass.render(context);
     edgRenderPass.render(context);
     pass.render(context);
 
