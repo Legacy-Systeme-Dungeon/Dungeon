@@ -15,28 +15,156 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-public record RenderContext(
-  SpriteBatch fboBatch,
-  SpriteBatch batch,
-  FrameBufferPool FBO_POOL,
-  TreeMap<Integer, List<Entity>> sortedEntities,
-  Matrix4 fboProjectionMatrix,
-  TextureRegion fboRegion,
-  Sprite emissiveSprite,
-  Map<Entity, FrameBuffer> entityFboCache,
-  Map<DSData, FrameBuffer> outlined,
-  ShaderList levelShaders,
-  ShaderList sceneShaders,
-  Map<Integer, ShaderList> entityDepthShaders,
-  AtmosphereRenderer atmosphereRenderer,
-  FrameBuffer FboA,
-  FrameBuffer FboB,
-  FrameBuffer levelBuffer, // probably meant to be used for LevelRenderPass
-  TreeMap<Integer, FrameBuffer> depthFbos,
-  List<DSData> drawn,
-  int[] GROUNDED_DEPTHS,
-  float secondsElapsed,
-  Counter shadersActiveLastFrame
-) {
-  // TODO Instanziierung der Felder
+public class RenderContext {
+  private final SpriteBatch fboBatch;
+  private final SpriteBatch batch;
+  private final FrameBufferPool FBO_POOL;
+  private final TreeMap<Integer, List<Entity>> sortedEntities;
+  private final Matrix4 fboProjectionMatrix;
+  private final TextureRegion fboRegion;
+  private final Sprite emissiveSprite;
+  private final Map<Entity, FrameBuffer> entityFboCache;
+  private final Map<DSData, FrameBuffer> outlined;
+  private final ShaderList levelShaders;
+  private final ShaderList sceneShaders;
+  private final Map<Integer, ShaderList> entityDepthShaders;
+  private final AtmosphereRenderer atmosphereRenderer;
+  private final FrameBuffer FboA;
+  private final FrameBuffer FboB;
+  private final FrameBuffer levelBuffer; // probably meant to be used for LevelRenderPass
+  private final TreeMap<Integer, FrameBuffer> depthFbos;
+  private final List<DSData> drawn;
+  private final int[] GROUNDED_DEPTHS;
+  private final float secondsElapsed;
+  private final Counter shadersActiveLastFrame;
+
+  public RenderContext(
+    SpriteBatch fboBatch,
+    SpriteBatch batch,
+    FrameBufferPool FBO_POOL,
+    TreeMap<Integer, List<Entity>> sortedEntities,
+    Matrix4 fboProjectionMatrix,
+    TextureRegion fboRegion,
+    Sprite emissiveSprite,
+    Map<Entity, FrameBuffer> entityFboCache,
+    Map<DSData, FrameBuffer> outlined,
+    ShaderList levelShaders,
+    ShaderList sceneShaders,
+    Map<Integer, ShaderList> entityDepthShaders,
+    AtmosphereRenderer atmosphereRenderer,
+    FrameBuffer FboA,
+    FrameBuffer FboB,
+    FrameBuffer levelBuffer,
+    TreeMap<Integer, FrameBuffer> depthFbos,
+    List<DSData> drawn,
+    int[] GROUNDED_DEPTHS,
+    float secondsElapsed,
+    Counter shadersActiveLastFrame
+  ) {
+    this.fboBatch = fboBatch;
+    this.batch = batch;
+    this.FBO_POOL = FBO_POOL;
+    this.sortedEntities = sortedEntities;
+    this.fboProjectionMatrix = fboProjectionMatrix;
+    this.fboRegion = fboRegion;
+    this.emissiveSprite = emissiveSprite;
+    this.entityFboCache = entityFboCache;
+    this.outlined = outlined;
+    this.levelShaders = levelShaders;
+    this.sceneShaders = sceneShaders;
+    this.entityDepthShaders = entityDepthShaders;
+    this.atmosphereRenderer = atmosphereRenderer;
+    this.FboA = FboA;
+    this.FboB = FboB;
+    this.levelBuffer = levelBuffer;
+    this.depthFbos = depthFbos;
+    this.drawn = drawn;
+    this.GROUNDED_DEPTHS = GROUNDED_DEPTHS;
+    this.secondsElapsed = secondsElapsed;
+    this.shadersActiveLastFrame = shadersActiveLastFrame;
+  }
+
+  public SpriteBatch fboBatch() {
+    return this.fboBatch;
+  }
+
+  public SpriteBatch batch() {
+    return batch;
+  }
+
+  public FrameBufferPool FBO_POOL() {
+    return FBO_POOL;
+  }
+
+  public Map<Integer, List<Entity>> sortedEntities() {
+    return sortedEntities;
+  }
+
+  public Matrix4 fboProjectionMatrix() {
+    return fboProjectionMatrix;
+  }
+
+  public TextureRegion fboRegion() {
+    return fboRegion;
+  }
+
+  public Sprite emissiveSprite() {
+    return emissiveSprite;
+  }
+
+  public Map<Entity, FrameBuffer> entityFboCache() {
+    return entityFboCache;
+  }
+
+  public Map<DSData, FrameBuffer> outlined() {
+    return outlined;
+  }
+
+  public ShaderList levelShaders() {
+    return levelShaders;
+  }
+
+  public ShaderList sceneShaders() {
+    return sceneShaders;
+  }
+
+  public Map<Integer, ShaderList> entityDepthShaders() {
+    return entityDepthShaders;
+  }
+
+  public AtmosphereRenderer atmosphereRenderer() {
+    return atmosphereRenderer;
+  }
+
+  public FrameBuffer fboA() {
+    return FboA;
+  }
+
+  public FrameBuffer fboB() {
+    return FboB;
+  }
+
+  public FrameBuffer levelBuffer() {
+    return levelBuffer;
+  }
+
+  public TreeMap<Integer, FrameBuffer> depthFbos() {
+    return depthFbos;
+  }
+
+  public List<DSData> drawn() {
+    return drawn;
+  }
+
+  public int[] GROUNDED_DEPTHS() {
+    return GROUNDED_DEPTHS;
+  }
+
+  public float secondsElapsed() {
+    return secondsElapsed;
+  }
+
+  public Counter shadersActiveLastFrame() {
+    return shadersActiveLastFrame;
+  }
 }
