@@ -3,7 +3,6 @@ package engine.rendering.renderingPipeline.passes;
 import com.badlogic.gdx.graphics.glutils.FrameBuffer;
 
 import engine.Entity;
-import engine.components.DrawComponent;
 import engine.rendering.renderingPipeline.entities.DSData;
 import engine.rendering.renderingPipeline.entities.EntityVisibilityChecker;
 import engine.rendering.renderingPipeline.RenderContext;
@@ -15,6 +14,8 @@ import engine.utils.components.draw.shader.ShaderList;
 import java.util.List;
 
 import engine.utils.logging.DungeonLogger;
+
+import static engine.rendering.renderingPipeline.DrawHandler.isGrounded;
 
 /**
  * Renders entities that require shader processing as part of the rendering pipeline.
@@ -59,13 +60,6 @@ public class EntityRenderPass extends RenderPass {
         }
       }
     }
-  }
-
-  private static boolean isGrounded(RenderContext renderContext, DrawComponent dc) {
-    for (int depth : renderContext.GROUNDED_DEPTHS()) {
-      if (dc.depth() == depth) return true;
-    }
-    return false;
   }
 
   /**

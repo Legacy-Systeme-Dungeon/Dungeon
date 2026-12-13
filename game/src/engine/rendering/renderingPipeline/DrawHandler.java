@@ -163,7 +163,6 @@ public class DrawHandler {
   }
 
   // TODO: we only need the grounded depths. pass that instead
-  // TODO: EntityRenderPass should use this
   public static boolean isGrounded(RenderContext renderContext, DrawComponent dc) {
     for (int depth : renderContext.GROUNDED_DEPTHS()) {
       if (dc.depth() == depth) return true;
