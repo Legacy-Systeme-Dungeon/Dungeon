@@ -29,14 +29,15 @@ public class RenderContext {
   private final ShaderList sceneShaders;
   private final Map<Integer, ShaderList> entityDepthShaders;
   private final AtmosphereRenderer atmosphereRenderer;
-  private final FrameBuffer FboA;
-  private final FrameBuffer FboB;
-  private final FrameBuffer levelBuffer; // probably meant to be used for LevelRenderPass
   private final TreeMap<Integer, FrameBuffer> depthFbos;
   private final List<DSData> drawn;
   private final int[] GROUNDED_DEPTHS;
   private final float secondsElapsed;
   private final Counter shadersActiveLastFrame;
+
+  private FrameBuffer FboA; //may be final (depends on future renderPasses)
+  private FrameBuffer FboB; //may be final (depends on future renderPasses)
+  private FrameBuffer levelFbo;
 
   public RenderContext(
     SpriteBatch fboBatch,
@@ -54,7 +55,7 @@ public class RenderContext {
     AtmosphereRenderer atmosphereRenderer,
     FrameBuffer FboA,
     FrameBuffer FboB,
-    FrameBuffer levelBuffer,
+    FrameBuffer levelFbo,
     TreeMap<Integer, FrameBuffer> depthFbos,
     List<DSData> drawn,
     int[] GROUNDED_DEPTHS,
@@ -76,7 +77,7 @@ public class RenderContext {
     this.atmosphereRenderer = atmosphereRenderer;
     this.FboA = FboA;
     this.FboB = FboB;
-    this.levelBuffer = levelBuffer;
+    this.levelFbo = levelFbo;
     this.depthFbos = depthFbos;
     this.drawn = drawn;
     this.GROUNDED_DEPTHS = GROUNDED_DEPTHS;
@@ -84,6 +85,7 @@ public class RenderContext {
     this.shadersActiveLastFrame = shadersActiveLastFrame;
   }
 
+  // getters (using record-style naming scheme)
   public SpriteBatch fboBatch() {
     return this.fboBatch;
   }
@@ -136,18 +138,6 @@ public class RenderContext {
     return atmosphereRenderer;
   }
 
-  public FrameBuffer fboA() {
-    return FboA;
-  }
-
-  public FrameBuffer fboB() {
-    return FboB;
-  }
-
-  public FrameBuffer levelBuffer() {
-    return levelBuffer;
-  }
-
   public TreeMap<Integer, FrameBuffer> depthFbos() {
     return depthFbos;
   }
@@ -166,5 +156,21 @@ public class RenderContext {
 
   public Counter shadersActiveLastFrame() {
     return shadersActiveLastFrame;
+  }
+
+  public FrameBuffer fboA() {
+    return FboA;
+  }
+
+  public FrameBuffer fboB() {
+    return FboB;
+  }
+
+  public FrameBuffer levelFbo() {
+    return levelFbo;
+  }
+
+  public void setLevelFbo(FrameBuffer levelFbo) {
+    this.levelFbo = levelFbo;
   }
 }
