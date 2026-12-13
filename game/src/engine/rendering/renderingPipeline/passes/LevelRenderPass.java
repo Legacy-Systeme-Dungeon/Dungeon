@@ -52,12 +52,7 @@ public class LevelRenderPass extends RenderPass {
       renderContext.atmosphereRenderer().width(),
       renderContext.atmosphereRenderer().height());
 
-    //renderContext.levelBuffer()
-
-    // TODO add levelFbo to renderContext record somehow
-    // 1. possibly use a mutable wrapper
-    // 2. recreate record <-- passing new record problematic with current pipeline implementation
-    // 3. ...
+    renderContext.setLevelFbo(levelFbo);
   }
 
   /**
