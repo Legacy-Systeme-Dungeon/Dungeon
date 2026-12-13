@@ -100,7 +100,7 @@ public final class DrawSystem extends System implements Disposable {
   private final Matrix4 fboProjectionMatrix = new Matrix4();
   private final TextureRegion fboRegion = new TextureRegion();
   private final Sprite emissiveSprite = new Sprite();
-  private final Map<Entity, FrameBuffer> entityFboCache = new HashMap<>();
+  /*package-private*/ final Map<Entity, FrameBuffer> entityFboCache = new HashMap<>();
   // Entities with an outline this frame and their sprites without it; the outlines are drawn over
   // the lit scene.
   private final Map<DSData, FrameBuffer> outlined = new LinkedHashMap<>();
@@ -598,7 +598,7 @@ public final class DrawSystem extends System implements Disposable {
    *
    * @param dsd the data record of the entity to process
    */
-  private void processShaderPassesSingleEntity(final DSData dsd) {
+  /* package-private */ void processShaderPassesSingleEntity(final DSData dsd) {
     // The outline is drawn over the lit scene, see drawOverlays.
     drawOutlines(dsd.dc.shaders(), false);
     FrameBuffer generated = processShaders(dsd.dc.getSprite(), dsd.dc.shaders(), dsd.pc);
@@ -1147,7 +1147,7 @@ public final class DrawSystem extends System implements Disposable {
     atmosphere.endBases(batch());
   }
 
-  private static boolean isUpright(DrawComponent dc) {
+  /* package-private */ static boolean isUpright(DrawComponent dc) {
     // Floor decals and plates lie flat; overhead effects and flying entities float.
     return dc.depth() >= DepthLayer.Normal.depth() && dc.depth() < DepthLayer.AbovePlayer.depth();
   }
