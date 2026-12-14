@@ -4,6 +4,7 @@ import engine.Entity;
 import engine.Game;
 import engine.components.DrawComponent;
 import engine.components.PositionComponent;
+import engine.level.Tile;
 import engine.rendering.AtmosphereRenderer;
 import engine.utils.Point;
 import engine.utils.Rectangle;
@@ -253,6 +254,54 @@ class RenderEntityPass1Test {
       DrawSystem.DSData ds = new DrawSystem.DSData(entity, dc, pc);
 
       assertFalse(drawSystem.shouldDraw(ds));
+    }
+  }
+
+  @Test
+  void shouldDrawWhenTileIsVisibleAndEntityIsOutsideCamera() {
+    doNothing().when(ar).addEntity(any(), any(), any(), anyBoolean());
+
+    Point p = new Point(200.0f, 200.0f);
+    when(pc.position()).thenReturn(p);
+
+    when(dc.getWidth()).thenReturn(20.0f);
+    when(dc.getHeight()).thenReturn(20.0f);
+
+    Vector2 vec = mock(Vector2.class);
+    when(pc.scale()).thenReturn(vec);
+    when(vec.x()).thenReturn(1.0f);
+    when(vec.y()).thenReturn(1.0f);
+
+    when(dc.shaders()).thenReturn(sl);
+    when(sl.hasEnabledShaders()).thenReturn(true);
+
+    when(dc.isVisible()).thenReturn(true);
+
+    try (MockedStatic<CameraSystem> mockedCS =
+                 Mockito.mockStatic(CameraSystem.class);
+         MockedStatic<EntityUtils> mockedEU =
+                 Mockito.mockStatic(EntityUtils.class);
+         MockedStatic<Game> mockedGame =
+                 Mockito.mockStatic(Game.class)) {
+
+      mockedCS.when(CameraSystem::getCameraWorldBounds)
+              .thenReturn(new Rectangle(100f, 100f, 20f, 20f));
+
+      mockedEU.when(() -> EntityUtils.getPosition(any()))
+              .thenReturn(p);
+
+      mockedGame.when(Game::currentLevel)
+              .thenReturn(Optional.of(level));
+
+      Tile tile = mock(Tile.class);
+
+      when(tile.visible()).thenReturn(true);
+
+      when(level.tileAt(any(Point.class))).thenReturn(Optional.of(tile));
+
+      DrawSystem.DSData ds = new DrawSystem.DSData(entity, dc, pc);
+
+      assertTrue(drawSystem.shouldDraw(ds));
     }
   }
 
