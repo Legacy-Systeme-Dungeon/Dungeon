@@ -13,6 +13,7 @@ import engine.utils.components.draw.shader.ShaderList;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 
 public class RenderContext {
@@ -38,6 +39,7 @@ public class RenderContext {
   private FrameBuffer FboA; //may be final (depends on future renderPasses)
   private FrameBuffer FboB; //may be final (depends on future renderPasses)
   private FrameBuffer levelFbo;
+  private Optional<FrameBuffer> emissive;
 
   public RenderContext(
     SpriteBatch fboBatch,
@@ -83,6 +85,8 @@ public class RenderContext {
     this.GROUNDED_DEPTHS = GROUNDED_DEPTHS;
     this.secondsElapsed = secondsElapsed;
     this.shadersActiveLastFrame = shadersActiveLastFrame;
+
+    emissive = Optional.empty();
   }
 
   // getters (using record-style naming scheme)
@@ -170,7 +174,15 @@ public class RenderContext {
     return levelFbo;
   }
 
+  public Optional<FrameBuffer> emissive() {
+    return emissive;
+  }
+
   public void setLevelFbo(FrameBuffer levelFbo) {
     this.levelFbo = levelFbo;
+  }
+
+  public void setEmissive(Optional<FrameBuffer> emissive) {
+    this.emissive = emissive;
   }
 }

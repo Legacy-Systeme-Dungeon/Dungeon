@@ -110,15 +110,15 @@ public class LegacyRenderPass extends RenderPass {
     renderContext.depthFbos().values().forEach(renderContext.FBO_POOL()::free);
 
     // 4. Atmosphere, 5. Post-Processing Pass (Scene Shaders) on the lit scene & Screen Final Draw
-    Optional<FrameBuffer> emissive =
-      renderContext.drawn().stream().anyMatch(d -> EmissiveSprites.mask(d.dc()).isPresent())
-        ? Optional.of(
-        drawToIntermediateFbo(renderContext, () -> drawEmissive(renderContext,  renderContext.drawn()), null, sceneWidth, sceneHeight))
-        : Optional.empty();
+//    Optional<FrameBuffer> emissive =
+//      renderContext.drawn().stream().anyMatch(d -> EmissiveSprites.mask(d.dc()).isPresent())
+//        ? Optional.of(
+//        drawToIntermediateFbo(renderContext, () -> drawEmissive(renderContext,  renderContext.drawn()), null, sceneWidth, sceneHeight))
+//        : Optional.empty();
     FrameBuffer bases =
       drawToIntermediateFbo(renderContext, () -> drawBases(renderContext,  renderContext.drawn()), null, sceneWidth, sceneHeight);
-    FrameBuffer graded = renderContext.atmosphereRenderer().grade(fboA, emissive, bases, renderContext.batch());
-    emissive.ifPresent(renderContext.FBO_POOL()::free);
+    FrameBuffer graded = renderContext.atmosphereRenderer().grade(fboA, renderContext.emissive(), bases, renderContext.batch());
+    renderContext.emissive().ifPresent(renderContext.FBO_POOL()::free);
     renderContext.FBO_POOL().free(bases);
     drawOverlays(renderContext, graded, renderContext.drawn());
     FrameBuffer finalFbo =
@@ -294,32 +294,6 @@ public class LegacyRenderPass extends RenderPass {
     renderContext.fboBatch().end();
     Gdx.gl.glBlendEquation(GL20.GL_FUNC_ADD);
     target.end();
-  }
-
-  /**
-   * Draws where the entities glow, see {@link EmissiveSprites}: the masks of glowing sprites in
-   * white, every other sprite in black, in drawing order, so an entity in front of a screen covers
-   * its glow.
-   *
-   * @param drawn the drawn entities, back to front
-   */
-  private static void drawEmissive(RenderContext renderContext, List<DSData> drawn) {
-    for (DSData d : drawn) {
-      Optional<Texture> mask = EmissiveSprites.mask(d.dc());
-      renderContext.emissiveSprite().set(d.dc().getSprite());
-      mask.ifPresent(renderContext.emissiveSprite()::setTexture);
-      DrawConfig conf = makeConfig(d, Vector2.of(d.dc().getWidth(), d.dc().getHeight()), d.pc().scale());
-      // Premultiplied: a half transparent sprite covers or glows half as much.
-      float alpha = d.dc().tintColor() == -1 ? 1f : (d.dc().tintColor() & 0xFF) / 255f;
-      float glow = mask.isPresent() ? alpha : 0f;
-      renderContext.batch().setColor(glow, glow, glow, alpha);
-      renderContext.batch()
-        .draw(
-          renderContext.emissiveSprite(),
-          conf.size().x(),
-          conf.size().y(),
-          makeTransform(d.pc().position(), conf));
-    }
   }
 
   /**
