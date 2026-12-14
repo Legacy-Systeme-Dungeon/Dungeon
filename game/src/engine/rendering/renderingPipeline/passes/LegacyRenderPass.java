@@ -46,13 +46,13 @@ public class LegacyRenderPass extends RenderPass {
     //can be called foreach pass individually
     int sceneWidth = renderContext.atmosphereRenderer().width();
     int sceneHeight = renderContext.atmosphereRenderer().height();
-
-    // Get FBOs for scene composition/post-processing
-    // TODO: This FBO stuff should probably be moved to the caller. The renderContext should contain the source and target frameBuffer instead
-    FrameBuffer fboA = renderContext.FBO_POOL().obtain(sceneWidth, sceneHeight);
-    FrameBuffer fboB = renderContext.FBO_POOL().obtain(sceneWidth, sceneHeight);
-    setTextureFiltering(fboA.getColorBufferTexture());
-    setTextureFiltering(fboB.getColorBufferTexture());
+//
+//    // Get FBOs for scene composition/post-processing
+//    // TODO: This FBO stuff should probably be moved to the caller. The renderContext should contain the source and target frameBuffer instead
+//    FrameBuffer fboA = renderContext.FBO_POOL().obtain(sceneWidth, sceneHeight);
+//    FrameBuffer fboB = renderContext.FBO_POOL().obtain(sceneWidth, sceneHeight);
+//    setTextureFiltering(fboA.getColorBufferTexture());
+//    setTextureFiltering(fboB.getColorBufferTexture());
 
     // 1. Render Level to its FBO and apply level shaders
     // FrameBuffer levelFbo =
@@ -82,32 +82,32 @@ public class LegacyRenderPass extends RenderPass {
 //    }
 
     // 3. Scene Composition Pass: Draw background layers, the level, then foreground layers
-    fboA.begin();
-    Gdx.gl.glClearColor(0f, 0f, 0f, 0f);
-    Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
-
-    renderContext.batch().setProjectionMatrix(renderContext.fboProjectionMatrix().setToOrtho2D(0, 0, sceneWidth, sceneHeight));
-    renderContext.batch().begin();
-    renderContext.batch().setColor(Color.WHITE);
-
-    renderContext.depthFbos()
-      .headMap(DepthLayer.Level.depth(), true)
-      .values()
-      .forEach(fbo -> drawFboToBatch(renderContext, fbo, sceneWidth, sceneHeight));
-    drawFboToBatch(renderContext, renderContext.levelFbo(), sceneWidth, sceneHeight);
-    renderContext.depthFbos()
-      .tailMap(DepthLayer.Level.depth(), false)
-      .values()
-      .forEach(fbo -> drawFboToBatch(renderContext, fbo, sceneWidth, sceneHeight));
-
-    renderContext.batch().setProjectionMatrix(CameraSystem.camera().combined);
-    renderContext.atmosphereRenderer().drawParticles(renderContext.batch());
-
-    renderContext.batch().end();
-    fboA.end();
-
-    renderContext.FBO_POOL().free(renderContext.levelFbo());
-    renderContext.depthFbos().values().forEach(renderContext.FBO_POOL()::free);
+//    fboA.begin();
+//    Gdx.gl.glClearColor(0f, 0f, 0f, 0f);
+//    Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
+//
+//    renderContext.batch().setProjectionMatrix(renderContext.fboProjectionMatrix().setToOrtho2D(0, 0, sceneWidth, sceneHeight));
+//    renderContext.batch().begin();
+//    renderContext.batch().setColor(Color.WHITE);
+//
+//    renderContext.depthFbos()
+//      .headMap(DepthLayer.Level.depth(), true)
+//      .values()
+//      .forEach(fbo -> drawFboToBatch(renderContext, fbo, sceneWidth, sceneHeight));
+//    drawFboToBatch(renderContext, renderContext.levelFbo(), sceneWidth, sceneHeight);
+//    renderContext.depthFbos()
+//      .tailMap(DepthLayer.Level.depth(), false)
+//      .values()
+//      .forEach(fbo -> drawFboToBatch(renderContext, fbo, sceneWidth, sceneHeight));
+//
+//    renderContext.batch().setProjectionMatrix(CameraSystem.camera().combined);
+//    renderContext.atmosphereRenderer().drawParticles(renderContext.batch());
+//
+//    renderContext.batch().end();
+//    fboA.end();
+//
+//    renderContext.FBO_POOL().free(renderContext.levelFbo());
+//    renderContext.depthFbos().values().forEach(renderContext.FBO_POOL()::free);
 
     // 4. Atmosphere, 5. Post-Processing Pass (Scene Shaders) on the lit scene & Screen Final Draw
 //    Optional<FrameBuffer> emissive =
@@ -117,18 +117,18 @@ public class LegacyRenderPass extends RenderPass {
 //        : Optional.empty();
     FrameBuffer bases =
       drawToIntermediateFbo(renderContext, () -> drawBases(renderContext,  renderContext.drawn()), null, sceneWidth, sceneHeight);
-    FrameBuffer graded = renderContext.atmosphereRenderer().grade(fboA, renderContext.emissive(), bases, renderContext.batch());
+    FrameBuffer graded = renderContext.atmosphereRenderer().grade(renderContext.fboA(), renderContext.emissive(), bases, renderContext.batch());
     renderContext.emissive().ifPresent(renderContext.FBO_POOL()::free);
     renderContext.FBO_POOL().free(bases);
     drawOverlays(renderContext, graded, renderContext.drawn());
     FrameBuffer finalFbo =
-      applyShadersAndCompose(renderContext, graded, fboB, renderContext.sceneShaders(), sceneWidth, sceneHeight);
+      applyShadersAndCompose(renderContext, graded, renderContext.fboB(), renderContext.sceneShaders(), sceneWidth, sceneHeight);
 
     Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
     renderContext.atmosphereRenderer().present(finalFbo, renderContext.batch());
-
-    renderContext.FBO_POOL().free(fboA);
-    renderContext.FBO_POOL().free(fboB);
+//
+//    renderContext.FBO_POOL().free(fboA);
+//    renderContext.FBO_POOL().free(fboB);
   }
 
 
