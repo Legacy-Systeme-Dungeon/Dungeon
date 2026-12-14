@@ -1,5 +1,14 @@
 package engine.systems;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.TreeMap;
+
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
@@ -14,6 +23,7 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Disposable;
+
 import engine.Entity;
 import engine.Game;
 import engine.System;
@@ -42,14 +52,6 @@ import engine.utils.components.draw.shader.ShaderList;
 import engine.utils.components.path.IPath;
 import engine.utils.logging.DungeonLogger;
 import feature.utils.EntityUtils;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.TreeMap;
 
 /**
  * This system draws the entities on the screen using a multi-pass rendering pipeline:
@@ -1034,7 +1036,7 @@ public final class DrawSystem extends System implements Disposable {
    *
    * @return the hidden areas
    */
-  private List<Rectangle> hiddenAreas() {
+  /* package-private */ List<Rectangle> hiddenAreas() {
     List<Rectangle> areas = new ArrayList<>();
     for (AbstractShader shader : sceneShaders.getEnabledSorted()) {
       if (shader instanceof LevelHideShader hide && hide.hiding()) areas.add(hide.region());
