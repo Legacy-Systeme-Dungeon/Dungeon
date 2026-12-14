@@ -1,5 +1,14 @@
 package engine.systems;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.TreeMap;
+
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
@@ -14,6 +23,7 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Disposable;
+
 import engine.Entity;
 import engine.Game;
 import engine.System;
@@ -42,14 +52,6 @@ import engine.utils.components.draw.shader.ShaderList;
 import engine.utils.components.path.IPath;
 import engine.utils.logging.DungeonLogger;
 import feature.utils.EntityUtils;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.TreeMap;
 
 /**
  * This system draws the entities on the screen using a multi-pass rendering pipeline:
@@ -955,7 +957,7 @@ public final class DrawSystem extends System implements Disposable {
    * @param graded the lit scene
    * @param drawn the drawn entities, back to front
    */
-  private void drawOverlays(FrameBuffer graded, List<DSData> drawn) {
+  /* package-private */ void drawOverlays(FrameBuffer graded, List<DSData> drawn) {
     List<WorldOverlay> overlays =
         ECSManagement.systems().values().stream()
             .filter(s -> s instanceof WorldOverlay)
@@ -1002,7 +1004,7 @@ public final class DrawSystem extends System implements Disposable {
    * @param drawn the drawn entities, back to front
    * @param outlines the outline of each outlined entity
    */
-  private void drawOutlineLayer(List<DSData> drawn, Map<DSData, FrameBuffer> outlines) {
+  /* package-private */ void drawOutlineLayer(List<DSData> drawn, Map<DSData, FrameBuffer> outlines) {
     boolean any = false;
     for (DSData d : drawn) {
       FrameBuffer outline = outlines.get(d);
@@ -1049,7 +1051,7 @@ public final class DrawSystem extends System implements Disposable {
     return false;
   }
 
-  private static void drawOutlines(ShaderList shaders, boolean draw) {
+  /* package-private */ static void drawOutlines(ShaderList shaders, boolean draw) {
     for (AbstractShader shader : shaders.getEnabledSorted()) {
       if (shader instanceof OutlineShader outline) outline.drawsOutline(draw);
     }
@@ -1106,7 +1108,7 @@ public final class DrawSystem extends System implements Disposable {
    *
    * @param drawn the drawn entities, back to front
    */
-  private void drawEmissive(List<DSData> drawn) {
+  /* package-private */ void drawEmissive(List<DSData> drawn) {
     for (DSData d : drawn) {
       Optional<Texture> mask = EmissiveSprites.mask(d.dc);
       emissiveSprite.set(d.dc.getSprite());
@@ -1131,7 +1133,7 @@ public final class DrawSystem extends System implements Disposable {
    *
    * @param drawn the drawn entities, in drawing order
    */
-  private void drawBases(List<DSData> drawn) {
+  /* package-private */ void drawBases(List<DSData> drawn) {
     atmosphere.beginBases(batch());
     for (DSData d : drawn) {
       if (d.dc.depth() <= DepthLayer.Level.depth() || (d.dc.tintColor() & 0xFF) == 0) continue;
