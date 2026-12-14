@@ -1,5 +1,14 @@
 package engine.systems;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.TreeMap;
+
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
@@ -14,6 +23,7 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Disposable;
+
 import engine.Entity;
 import engine.Game;
 import engine.System;
@@ -42,14 +52,6 @@ import engine.utils.components.draw.shader.ShaderList;
 import engine.utils.components.path.IPath;
 import engine.utils.logging.DungeonLogger;
 import feature.utils.EntityUtils;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.TreeMap;
 
 /**
  * This system draws the entities on the screen using a multi-pass rendering pipeline:
@@ -581,7 +583,7 @@ public final class DrawSystem extends System implements Disposable {
    * processing into pooled FBOs using ping-ponging. These FBOs use LOCAL transformations (padding,
    * scale) and ignore world position/rotation.
    */
-  private void renderEntitiesPass1() {
+  /* package-private */ void renderEntitiesPass1() {
     for (List<Entity> group : sortedEntities.values()) {
       for (Entity entity : group) {
         DSData dsd = DSData.build(entity);
