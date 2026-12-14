@@ -12,7 +12,7 @@ import engine.utils.components.draw.DepthLayer;
 /**
  * Composes the layers of the scene into a single framebuffer.
  */
-public class LayerCompositionPass extends RenderPass {
+public class LayerCompositionRenderPass extends RenderPass {
 
   /**
    * Composes the layers of the scene into a single framebuffer.

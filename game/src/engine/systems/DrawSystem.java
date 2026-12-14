@@ -381,6 +381,16 @@ public final class DrawSystem extends System implements Disposable {
   /** Renders the scene through all passes; runs between the atmosphere's frame start and end. */
   private void renderScene() {
 
+    int sceneWidth = atmosphere().width();
+    int sceneHeight = atmosphere().height();
+
+    // Get FBOs for scene composition/post-processing
+    // TODO: This FBO stuff should probably be moved to the caller. The renderContext should contain the source and target frameBuffer instead
+    FrameBuffer fboA = FBO_POOL.obtain(sceneWidth, sceneHeight);
+    FrameBuffer fboB = FBO_POOL.obtain(sceneWidth, sceneHeight);
+    setTextureFiltering(fboA.getColorBufferTexture());
+    setTextureFiltering(fboB.getColorBufferTexture());
+
     Counter shadersActiveLastFrameCounter = new Counter(shadersActiveLastFrame);
     RenderContext context = new RenderContext(
       fboBatch(),
@@ -396,8 +406,8 @@ public final class DrawSystem extends System implements Disposable {
       sceneShaders,
       entityDepthShaders,
       atmosphere,
-      null, //FboA not yet used
-      null, //FboA not yet used
+      fboA, //FboA not yet used
+      fboB, //FboA not yet used
       null, //LevelBuffer not found / used
       new TreeMap<>(),
       new ArrayList<>(),
@@ -413,6 +423,7 @@ public final class DrawSystem extends System implements Disposable {
       new HiddenAreasRenderPass(),
       new LevelRenderPass(etVisChecker),
       new EntityDepthGroupRenderPass(),
+      new LayerCompositionRenderPass(),
       new EmissiveRenderPass(),
       new LegacyRenderPass()
     ));
@@ -423,6 +434,9 @@ public final class DrawSystem extends System implements Disposable {
     );
 
     renderingPipeline.execute();
+
+    FBO_POOL.free(fboA);
+    FBO_POOL.free(fboB);
 
     shadersActiveLastFrame = shadersActiveLastFrameCounter.getCount();
   }
