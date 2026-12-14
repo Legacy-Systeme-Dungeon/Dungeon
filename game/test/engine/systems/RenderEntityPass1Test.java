@@ -150,6 +150,9 @@ class RenderEntityPass1Test {
 
     when(sl.hasEnabledShaders()).thenReturn(true);
 
+    doReturn(true).when(drawSystem)
+            .shouldDraw(any());
+
     doNothing().when(ar).addEntity(any(), any(), any(), anyBoolean());
 
     drawSystem.onEntityChanged(entity, true);
@@ -163,6 +166,9 @@ class RenderEntityPass1Test {
   void shouldNotProcessShadersWhenNoShadersAreEnabled() {
 
     when(sl.hasEnabledShaders()).thenReturn(false);
+
+    doReturn(true).when(drawSystem)
+            .shouldDraw(any());
 
     doNothing().when(ar).addEntity(any(), any(), any(), anyBoolean());
 
