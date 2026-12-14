@@ -175,8 +175,6 @@ class RenderEntityPass1Test {
 
   @Test
   void shouldDrawWhenEntityIsInsideCamera() {
-    doNothing().when(ar).addEntity(any(), any(), any(), anyBoolean());
-
     Point p = new Point(20.0f, 20.0f);
     when(pc.position()).thenReturn(p);
 
@@ -217,8 +215,6 @@ class RenderEntityPass1Test {
 
   @Test
   void shouldNotDrawWhenEntityIsOutsideCamera() {
-    doNothing().when(ar).addEntity(any(), any(), any(), anyBoolean());
-
     Point p = new Point(200.0f, 200.0f);
     when(pc.position()).thenReturn(p);
 
@@ -259,8 +255,6 @@ class RenderEntityPass1Test {
 
   @Test
   void shouldDrawWhenTileIsVisibleAndEntityIsOutsideCamera() {
-    doNothing().when(ar).addEntity(any(), any(), any(), anyBoolean());
-
     Point p = new Point(200.0f, 200.0f);
     when(pc.position()).thenReturn(p);
 
