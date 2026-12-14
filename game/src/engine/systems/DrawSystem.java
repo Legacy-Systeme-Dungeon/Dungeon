@@ -1063,7 +1063,7 @@ public final class DrawSystem extends System implements Disposable {
    * @param target the sprite with its outlines
    * @param sprite the sprite without them
    */
-  private void cutOut(FrameBuffer target, FrameBuffer sprite) {
+  /* package-private */ void cutOut(FrameBuffer target, FrameBuffer sprite) {
     int width = target.getWidth();
     int height = target.getHeight();
     fboProjectionMatrix.setToOrtho2D(0, 0, width, height);
