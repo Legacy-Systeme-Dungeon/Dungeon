@@ -255,4 +255,13 @@ class RenderEntityPass1Test {
       assertFalse(drawSystem.shouldDraw(ds));
     }
   }
+
+  @Test
+  void shouldNotDrawWhenDrawComponentIsNotVisible() {
+    when(dc.isVisible()).thenReturn(false);
+
+    DrawSystem.DSData ds = new DrawSystem.DSData(entity, dc, pc);
+
+    assertFalse(drawSystem.shouldDraw(ds));
+  }
 }
