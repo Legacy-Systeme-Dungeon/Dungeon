@@ -57,16 +57,16 @@ class RenderEntityPass1Test {
 
 
     when(entity.fetch(DrawComponent.class))
-      .thenReturn(Optional.of(dc));
+            .thenReturn(Optional.of(dc));
 
     when(entity.fetch(PositionComponent.class))
-      .thenReturn(Optional.of(pc));
+            .thenReturn(Optional.of(pc));
 
     when(dc.shaders()).thenReturn(sl);
 
 
     doNothing().when(drawSystem)
-      .processShaderPassesSingleEntity(any());
+            .processShaderPassesSingleEntity(any());
 
   }
 
@@ -83,10 +83,10 @@ class RenderEntityPass1Test {
     PositionComponent pc = mock(PositionComponent.class);
 
     when(entity.fetch(DrawComponent.class))
-      .thenReturn(Optional.of(dc));
+            .thenReturn(Optional.of(dc));
 
     when(entity.fetch(PositionComponent.class))
-      .thenReturn(Optional.of(pc));
+            .thenReturn(Optional.of(pc));
 
     // Act
     DrawSystem.DSData result = DrawSystem.DSData.build(entity);
@@ -103,7 +103,7 @@ class RenderEntityPass1Test {
     Entity entity = mock(Entity.class);
 
     when(entity.fetch(DrawComponent.class))
-      .thenReturn(Optional.empty());
+            .thenReturn(Optional.empty());
 
     //Act & Assert
     assertThrows(MissingComponentException.class, () -> DrawSystem.DSData.build(entity));
@@ -119,20 +119,20 @@ class RenderEntityPass1Test {
     DrawComponent dc = mock(DrawComponent.class);
 
     when(entity.fetch(DrawComponent.class))
-      .thenReturn(Optional.of(dc));
+            .thenReturn(Optional.of(dc));
 
     when(entity.fetch(PositionComponent.class))
-      .thenReturn(Optional.empty());
+            .thenReturn(Optional.empty());
 
     // Act & Assert
-    assertThrows(MissingComponentException.class, ()-> DrawSystem.DSData.build(entity));
+    assertThrows(MissingComponentException.class, () -> DrawSystem.DSData.build(entity));
 
     verify(entity).fetch(DrawComponent.class);
     verify(entity).fetch(PositionComponent.class);
   }
 
   @Test
-  void areEntitiesAddedToPositionsInAtmosphereRenderer(){
+  void areEntitiesAddedToPositionsInAtmosphereRenderer() {
     //Arrange
     AtmosphereRenderer ar = new AtmosphereRenderer();
     Point mockedPoint = new Point(2.0f, 1.0f);
@@ -159,7 +159,7 @@ class RenderEntityPass1Test {
     drawSystem.renderEntitiesPass1();
 
     verify(drawSystem, times(1))
-      .processShaderPassesSingleEntity(any());
+            .processShaderPassesSingleEntity(any());
   }
 
   @Test
@@ -176,141 +176,6 @@ class RenderEntityPass1Test {
     drawSystem.renderEntitiesPass1();
 
     verify(drawSystem, never())
-      .processShaderPassesSingleEntity(any());
-  }
-
-  @Test
-  void shouldDrawWhenEntityIsInsideCamera() {
-    Point p = new Point(20.0f, 20.0f);
-    when(pc.position()).thenReturn(p);
-
-    when(dc.getWidth()).thenReturn(20.0f);
-    when(dc.getHeight()).thenReturn(20.0f);
-
-    Vector2 vec = mock(Vector2.class);
-    when(pc.scale()).thenReturn(vec);
-    when(vec.x()).thenReturn(1.0f);
-    when(vec.y()).thenReturn(1.0f);
-
-    when(dc.shaders()).thenReturn(sl);
-    when(sl.hasEnabledShaders()).thenReturn(true);
-
-    when(dc.isVisible()).thenReturn(true);
-
-    try (MockedStatic<CameraSystem> mockedCS =
-                 Mockito.mockStatic(CameraSystem.class);
-         MockedStatic<EntityUtils> mockedEU =
-                 Mockito.mockStatic(EntityUtils.class);
-         MockedStatic<Game> mockedGame =
-                 Mockito.mockStatic(Game.class)) {
-
-      mockedCS.when(CameraSystem::getCameraWorldBounds)
-              .thenReturn(new Rectangle(100f, 100f, 20f, 20f));
-
-      mockedEU.when(() -> EntityUtils.getPosition(any()))
-              .thenReturn(p);
-
-      mockedGame.when(Game::currentLevel)
-              .thenReturn(Optional.of(level));
-
-      DrawSystem.DSData ds = new DrawSystem.DSData(entity, dc, pc);
-
-      assertTrue(drawSystem.shouldDraw(ds));
-    }
-  }
-
-  @Test
-  void shouldNotDrawWhenEntityIsOutsideCamera() {
-    Point p = new Point(200.0f, 200.0f);
-    when(pc.position()).thenReturn(p);
-
-    when(dc.getWidth()).thenReturn(20.0f);
-    when(dc.getHeight()).thenReturn(20.0f);
-
-    Vector2 vec = mock(Vector2.class);
-    when(pc.scale()).thenReturn(vec);
-    when(vec.x()).thenReturn(1.0f);
-    when(vec.y()).thenReturn(1.0f);
-
-    when(dc.shaders()).thenReturn(sl);
-    when(sl.hasEnabledShaders()).thenReturn(true);
-
-    when(dc.isVisible()).thenReturn(true);
-
-    try (MockedStatic<CameraSystem> mockedCS =
-                 Mockito.mockStatic(CameraSystem.class);
-         MockedStatic<EntityUtils> mockedEU =
-                 Mockito.mockStatic(EntityUtils.class);
-         MockedStatic<Game> mockedGame =
-                 Mockito.mockStatic(Game.class)) {
-
-      mockedCS.when(CameraSystem::getCameraWorldBounds)
-              .thenReturn(new Rectangle(100f, 100f, 20f, 20f));
-
-      mockedEU.when(() -> EntityUtils.getPosition(any()))
-              .thenReturn(p);
-
-      mockedGame.when(Game::currentLevel)
-              .thenReturn(Optional.of(level));
-
-      DrawSystem.DSData ds = new DrawSystem.DSData(entity, dc, pc);
-
-      assertFalse(drawSystem.shouldDraw(ds));
-    }
-  }
-
-  @Test
-  void shouldDrawWhenTileIsVisibleAndEntityIsOutsideCamera() {
-    Point p = new Point(200.0f, 200.0f);
-    when(pc.position()).thenReturn(p);
-
-    when(dc.getWidth()).thenReturn(20.0f);
-    when(dc.getHeight()).thenReturn(20.0f);
-
-    Vector2 vec = mock(Vector2.class);
-    when(pc.scale()).thenReturn(vec);
-    when(vec.x()).thenReturn(1.0f);
-    when(vec.y()).thenReturn(1.0f);
-
-    when(dc.shaders()).thenReturn(sl);
-    when(sl.hasEnabledShaders()).thenReturn(true);
-
-    when(dc.isVisible()).thenReturn(true);
-
-    try (MockedStatic<CameraSystem> mockedCS =
-                 Mockito.mockStatic(CameraSystem.class);
-         MockedStatic<EntityUtils> mockedEU =
-                 Mockito.mockStatic(EntityUtils.class);
-         MockedStatic<Game> mockedGame =
-                 Mockito.mockStatic(Game.class)) {
-
-      mockedCS.when(CameraSystem::getCameraWorldBounds)
-              .thenReturn(new Rectangle(100f, 100f, 20f, 20f));
-
-      mockedEU.when(() -> EntityUtils.getPosition(any()))
-              .thenReturn(p);
-
-      mockedGame.when(Game::currentLevel)
-              .thenReturn(Optional.of(level));
-
-      Tile tile = mock(Tile.class);
-
-      when(tile.visible()).thenReturn(true);
-
-      when(level.tileAt(any(Point.class))).thenReturn(Optional.of(tile));
-
-      DrawSystem.DSData ds = new DrawSystem.DSData(entity, dc, pc);
-
-      assertTrue(drawSystem.shouldDraw(ds));
-    }
-  }
-
-  @Test
-  void shouldNotDrawWhenDrawComponentIsNotVisible() {
-    when(dc.isVisible()).thenReturn(false);
-
-    DrawSystem.DSData ds = new DrawSystem.DSData(entity, dc, pc);
-
-    assertFalse(drawSystem.shouldDraw(ds));
+            .processShaderPassesSingleEntity(any());
   }
 }

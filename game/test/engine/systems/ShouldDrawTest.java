@@ -1,17 +1,28 @@
 package engine.systems;
 
 import engine.Entity;
+import engine.Game;
 import engine.components.DrawComponent;
 import engine.components.PositionComponent;
+import engine.level.Tile;
 import engine.level.elements.ILevel;
 import engine.rendering.AtmosphereRenderer;
+import engine.utils.Point;
+import engine.utils.Rectangle;
+import engine.utils.Vector2;
 import engine.utils.components.draw.shader.ShaderList;
+import feature.utils.EntityUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
+import org.mockito.Mockito;
 
 import java.lang.reflect.Field;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -60,5 +71,141 @@ public class ShouldDrawTest {
   @AfterEach
   void cleanup() {
     drawSystem.onEntityChanged(entity, false);
+  }
+
+
+  @Test
+  void shouldDrawWhenEntityIsInsideCamera() {
+    Point p = new Point(20.0f, 20.0f);
+    when(pc.position()).thenReturn(p);
+
+    when(dc.getWidth()).thenReturn(20.0f);
+    when(dc.getHeight()).thenReturn(20.0f);
+
+    Vector2 vec = mock(Vector2.class);
+    when(pc.scale()).thenReturn(vec);
+    when(vec.x()).thenReturn(1.0f);
+    when(vec.y()).thenReturn(1.0f);
+
+    when(dc.shaders()).thenReturn(sl);
+    when(sl.hasEnabledShaders()).thenReturn(true);
+
+    when(dc.isVisible()).thenReturn(true);
+
+    try (MockedStatic<CameraSystem> mockedCS =
+           Mockito.mockStatic(CameraSystem.class);
+         MockedStatic<EntityUtils> mockedEU =
+           Mockito.mockStatic(EntityUtils.class);
+         MockedStatic<Game> mockedGame =
+           Mockito.mockStatic(Game.class)) {
+
+      mockedCS.when(CameraSystem::getCameraWorldBounds)
+        .thenReturn(new Rectangle(100f, 100f, 20f, 20f));
+
+      mockedEU.when(() -> EntityUtils.getPosition(any()))
+        .thenReturn(p);
+
+      mockedGame.when(Game::currentLevel)
+        .thenReturn(Optional.of(level));
+
+      DrawSystem.DSData ds = new DrawSystem.DSData(entity, dc, pc);
+
+      assertTrue(drawSystem.shouldDraw(ds));
+    }
+  }
+
+  @Test
+  void shouldNotDrawWhenEntityIsOutsideCamera() {
+    Point p = new Point(200.0f, 200.0f);
+    when(pc.position()).thenReturn(p);
+
+    when(dc.getWidth()).thenReturn(20.0f);
+    when(dc.getHeight()).thenReturn(20.0f);
+
+    Vector2 vec = mock(Vector2.class);
+    when(pc.scale()).thenReturn(vec);
+    when(vec.x()).thenReturn(1.0f);
+    when(vec.y()).thenReturn(1.0f);
+
+    when(dc.shaders()).thenReturn(sl);
+    when(sl.hasEnabledShaders()).thenReturn(true);
+
+    when(dc.isVisible()).thenReturn(true);
+
+    try (MockedStatic<CameraSystem> mockedCS =
+           Mockito.mockStatic(CameraSystem.class);
+         MockedStatic<EntityUtils> mockedEU =
+           Mockito.mockStatic(EntityUtils.class);
+         MockedStatic<Game> mockedGame =
+           Mockito.mockStatic(Game.class)) {
+
+      mockedCS.when(CameraSystem::getCameraWorldBounds)
+        .thenReturn(new Rectangle(100f, 100f, 20f, 20f));
+
+      mockedEU.when(() -> EntityUtils.getPosition(any()))
+        .thenReturn(p);
+
+      mockedGame.when(Game::currentLevel)
+        .thenReturn(Optional.of(level));
+
+      DrawSystem.DSData ds = new DrawSystem.DSData(entity, dc, pc);
+
+      assertFalse(drawSystem.shouldDraw(ds));
+    }
+  }
+
+  @Test
+  void shouldDrawWhenTileIsVisibleAndEntityIsOutsideCamera() {
+    Point p = new Point(200.0f, 200.0f);
+    when(pc.position()).thenReturn(p);
+
+    when(dc.getWidth()).thenReturn(20.0f);
+    when(dc.getHeight()).thenReturn(20.0f);
+
+    Vector2 vec = mock(Vector2.class);
+    when(pc.scale()).thenReturn(vec);
+    when(vec.x()).thenReturn(1.0f);
+    when(vec.y()).thenReturn(1.0f);
+
+    when(dc.shaders()).thenReturn(sl);
+    when(sl.hasEnabledShaders()).thenReturn(true);
+
+    when(dc.isVisible()).thenReturn(true);
+
+    try (MockedStatic<CameraSystem> mockedCS =
+           Mockito.mockStatic(CameraSystem.class);
+         MockedStatic<EntityUtils> mockedEU =
+           Mockito.mockStatic(EntityUtils.class);
+         MockedStatic<Game> mockedGame =
+           Mockito.mockStatic(Game.class)) {
+
+      mockedCS.when(CameraSystem::getCameraWorldBounds)
+        .thenReturn(new Rectangle(100f, 100f, 20f, 20f));
+
+      mockedEU.when(() -> EntityUtils.getPosition(any()))
+        .thenReturn(p);
+
+      mockedGame.when(Game::currentLevel)
+        .thenReturn(Optional.of(level));
+
+      Tile tile = mock(Tile.class);
+
+      when(tile.visible()).thenReturn(true);
+
+      when(level.tileAt(any(Point.class))).thenReturn(Optional.of(tile));
+
+      DrawSystem.DSData ds = new DrawSystem.DSData(entity, dc, pc);
+
+      assertTrue(drawSystem.shouldDraw(ds));
+    }
+  }
+
+  @Test
+  void shouldNotDrawWhenDrawComponentIsNotVisible() {
+    when(dc.isVisible()).thenReturn(false);
+
+    DrawSystem.DSData ds = new DrawSystem.DSData(entity, dc, pc);
+
+    assertFalse(drawSystem.shouldDraw(ds));
   }
 }
