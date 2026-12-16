@@ -1,22 +1,15 @@
 package engine.systems;
 
 import engine.Entity;
-import engine.Game;
 import engine.components.DrawComponent;
 import engine.components.PositionComponent;
-import engine.level.Tile;
 import engine.rendering.AtmosphereRenderer;
 import engine.utils.Point;
-import engine.utils.Rectangle;
-import engine.utils.Vector2;
 import engine.utils.components.MissingComponentException;
 import engine.utils.components.draw.shader.ShaderList;
-import feature.utils.EntityUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.MockedStatic;
-import org.mockito.Mockito;
 
 
 import java.lang.reflect.Field;
