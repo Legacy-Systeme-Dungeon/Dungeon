@@ -37,7 +37,7 @@ classDiagram
         }
         class RenderPass{
             <<abstract>>
-            ~processShaders(TextureRegion region, ShaderList shaders, PostionComponent pc) FrameBuffer
+            ~processShaders(TextureRegion region, ShaderList shaders, PositionComponent pc) FrameBuffer
             ~drawToIntermediateFbo(Runnable renderAction, ShaderList shaders, int width, int height) FrameBuffer
             ~setTextureFiltering(Texture t) void
             ~drawFboToBatch(FrameBuffer fbo, int width, int height) void
@@ -49,7 +49,7 @@ classDiagram
             +FBO_POOL: FrameBufferPool
             +sortedEntities: TreeMap &lt;Integer, List&lt;Entity>>
             +fboProjectionMatrix: Matrix4
-            +fboRegion: TexuteRegion
+            +fboRegion: TextureRegion
             +emissiveSprite: Sprite
             +entityFboCache: Map&lt;Entity, FrameBuffer>
             +outlined: Map&lt;DSData, FrameBuffer>
@@ -58,11 +58,11 @@ classDiagram
             +fboA: FrameBuffer
             +fboB: FrameBuffer
             +levelBuffer: FrameBuffer
-            +depthFbos: Tree&lt;Integer, FrameBuffer>
+            +depthFbos: TreeMap &lt;Integer, FrameBuffer>
             +drawn: List&lt;DSData>
         }
         class DrawHandler {
-            +drawShaded(static void draw(RenderContext renderContext, final Point position, final Texture texture, final DrawConfig config)$ void
+            +drawShaded(RenderContext renderContext, final DSData dsd, final FrameBuffer shaded)$ void
             +draw(RenderContext renderContext, final Point position, final Texture texture, final DrawConfig config)$ void
             +draw(RenderContext renderContext, final Point position, final Sprite sprite, final DrawConfig config)$ void
             +draw(RenderContext renderContext, final DSData dsd)$ void
