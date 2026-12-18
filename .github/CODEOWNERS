@@ -5,16 +5,21 @@
 *                                   @Legacy-Systeme-Dungeon/devop
 
 # ---------------------------------------------------------------------------
-# Developer: application source code and documentation
-# (tests and build/CI config are excluded by the rules further down)
+# Developer: application source code
+# (docs, tests and build/CI config are excluded by the rules further down)
 # ---------------------------------------------------------------------------
 /game/                              @Legacy-Systeme-Dungeon/developer
 /wizard/                            @Legacy-Systeme-Dungeon/developer
 /audience/                          @Legacy-Systeme-Dungeon/developer
 /tracking/                          @Legacy-Systeme-Dungeon/developer
-/doc/                               @Legacy-Systeme-Dungeon/developer
 /sprite-sheet-generator.py          @Legacy-Systeme-Dungeon/developer
 /README.md                          @Legacy-Systeme-Dungeon/developer
+
+# ---------------------------------------------------------------------------
+# Architect: project and game documentation
+# ---------------------------------------------------------------------------
+/doc/                               @Legacy-Systeme-Dungeon/architect
+/game/doc/                          @Legacy-Systeme-Dungeon/architect
 
 # ---------------------------------------------------------------------------
 # Tester: test code and test fixtures
