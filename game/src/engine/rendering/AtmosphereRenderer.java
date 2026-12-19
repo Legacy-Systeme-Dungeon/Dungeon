@@ -213,6 +213,11 @@ public final class AtmosphereRenderer implements Disposable {
     return view;
   }
 
+  /**
+   * Returns the current position.
+   *
+   * @return the current position
+   */
   public Point getPosition(Entity e) {
     return positions.get(e);
   }

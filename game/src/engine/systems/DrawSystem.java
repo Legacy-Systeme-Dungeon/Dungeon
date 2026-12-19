@@ -139,6 +139,11 @@ public final class DrawSystem extends System implements Disposable {
     return INSTANCE;
   }
 
+  /**
+   * Returns the entities sorted by their depth.
+   *
+   * @return entities grouped by depth
+   */
   public TreeMap<Integer, List<Entity>> getSortedEntities() {
     return sortedEntities;
   }
@@ -1156,6 +1161,12 @@ public final class DrawSystem extends System implements Disposable {
     return dc.depth() >= DepthLayer.Normal.depth() && dc.depth() < DepthLayer.AbovePlayer.depth();
   }
 
+  /**
+   * Checks whether the given draw component belongs to a grounded depth.
+   *
+   * @param dc the draw component to check
+   * @return true if the component belongs to a grounded depth, false otherwise
+   */
   public static boolean isGrounded(DrawComponent dc) {
     for (int depth : GROUNDED_DEPTHS) {
       if (dc.depth() == depth) return true;
