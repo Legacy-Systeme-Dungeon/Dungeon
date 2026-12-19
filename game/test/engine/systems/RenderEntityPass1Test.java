@@ -57,10 +57,7 @@ class RenderEntityPass1Test {
 
     doNothing().when(drawSystem).processShaderPassesSingleEntity(any());
 
-    /*doReturn(true).when(drawSystem)
-      .shouldDraw(any());*/
     mockedStatic.when(() -> DrawSystem.shouldDraw(any())).thenReturn(true);
-
   }
 
   @AfterEach
@@ -114,7 +111,7 @@ class RenderEntityPass1Test {
 
     when(entity.fetch(PositionComponent.class)).thenReturn(Optional.empty());
 
-    assertThrows(MissingComponentException.class, ()-> DrawSystem.DSData.build(entity));
+    assertThrows(MissingComponentException.class, () -> DrawSystem.DSData.build(entity));
 
     verify(entity).fetch(DrawComponent.class);
     verify(entity).fetch(PositionComponent.class);
@@ -136,12 +133,11 @@ class RenderEntityPass1Test {
   @Test
   void isAnEmptyListOfSortedEntitiesCorrectlyHandled() {
 
-    TreeMap<Integer, List<Entity>>  sortedEntities = drawSystem.getSortedEntities();
+    TreeMap<Integer, List<Entity>> sortedEntities = drawSystem.getSortedEntities();
     sortedEntities.clear();
     drawSystem.renderEntitiesPass1();
 
     assertDoesNotThrow(() -> drawSystem.renderEntitiesPass1());
-
   }
 
   @Test
@@ -195,5 +191,4 @@ class RenderEntityPass1Test {
 
     verify(drawSystem, never()).processShaderPassesSingleEntity(any());
   }
-
 }
