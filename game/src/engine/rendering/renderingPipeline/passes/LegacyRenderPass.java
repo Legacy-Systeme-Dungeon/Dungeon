@@ -115,12 +115,16 @@ public class LegacyRenderPass extends RenderPass {
 //        ? Optional.of(
 //        drawToIntermediateFbo(renderContext, () -> drawEmissive(renderContext,  renderContext.drawn()), null, sceneWidth, sceneHeight))
 //        : Optional.empty();
-    FrameBuffer bases =
-      drawToIntermediateFbo(renderContext, () -> drawBases(renderContext,  renderContext.drawn()), null, sceneWidth, sceneHeight);
-    FrameBuffer graded = renderContext.atmosphereRenderer().grade(fboA, renderContext.emissive(), bases, renderContext.batch());
+
+//    FrameBuffer bases =
+//      drawToIntermediateFbo(renderContext, () -> drawBases(renderContext,  renderContext.drawn()), null, sceneWidth, sceneHeight);
+
+    FrameBuffer graded = renderContext.atmosphereRenderer().grade(fboA, renderContext.emissive(), renderContext.baseFbo(), renderContext.batch());
+
     renderContext.emissive().ifPresent(renderContext.FBO_POOL()::free);
-    renderContext.FBO_POOL().free(bases);
+    renderContext.FBO_POOL().free(renderContext.baseFbo());
     drawOverlays(renderContext, graded, renderContext.drawn());
+
     FrameBuffer finalFbo =
       applyShadersAndCompose(renderContext, graded, fboB, renderContext.sceneShaders(), sceneWidth, sceneHeight);
 
