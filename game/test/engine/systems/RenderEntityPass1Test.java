@@ -68,6 +68,10 @@ class RenderEntityPass1Test {
     drawSystem.onEntityChanged(entity, false);
   }
 
+  void setUpAtmosphere(){
+    ar = new AtmosphereRenderer();
+  }
+
   @Test
   void shouldBuildDSDataWithCorrectComponents() {
 
@@ -128,7 +132,7 @@ class RenderEntityPass1Test {
   @Test
   void areEntitiesCorrectlyAddedToPositionsInAtmosphereRenderer(){
 
-    AtmosphereRenderer ar = new AtmosphereRenderer();
+    setUpAtmosphere();
     Point mockedPoint = new Point(2.0f, 1.0f);
 
     when(pc.position()).thenReturn(mockedPoint);
@@ -144,8 +148,35 @@ class RenderEntityPass1Test {
     TreeMap<Integer, List<Entity>>  sortedEntities = drawSystem.getSortedEntities();
     sortedEntities.clear();
     drawSystem.renderEntitiesPass1();
+
     assertDoesNotThrow(() -> drawSystem.renderEntitiesPass1());
 
+  }
+
+  @Test
+  void isVariableGroundedCorrectlySetTrueInMapSortedEntities(){
+
+    setUpAtmosphere();
+
+    when(dc.depth()).thenReturn(0);
+
+    drawSystem.onEntityChanged(entity, true);
+    drawSystem.renderEntitiesPass1();
+
+    assertTrue(DrawSystem.isGrounded(dc));
+  }
+
+  @Test
+  void isVariableGroundedCorrectlySetFalseInMapSortedEntities(){
+
+    setUpAtmosphere();
+
+    when(dc.depth()).thenReturn(1000);
+
+    drawSystem.onEntityChanged(entity, true);
+    drawSystem.renderEntitiesPass1();
+
+    assertFalse(DrawSystem.isGrounded(dc));
   }
 
   @Test

@@ -1147,7 +1147,7 @@ public final class DrawSystem extends System implements Disposable {
     return dc.depth() >= DepthLayer.Normal.depth() && dc.depth() < DepthLayer.AbovePlayer.depth();
   }
 
-  private static boolean isGrounded(DrawComponent dc) {
+  public static boolean isGrounded(DrawComponent dc) {
     for (int depth : GROUNDED_DEPTHS) {
       if (dc.depth() == depth) return true;
     }
