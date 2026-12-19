@@ -139,6 +139,15 @@ public final class DrawSystem extends System implements Disposable {
     return INSTANCE;
   }
 
+  /**
+   * Returns the entities sorted by their depth.
+   *
+   * @return entities grouped by depth
+   */
+  public TreeMap<Integer, List<Entity>> getSortedEntities() {
+    return sortedEntities;
+  }
+
   /** Create a new DrawSystem. */
   private DrawSystem() {
     super(AuthoritativeSide.BOTH, DrawComponent.class, PositionComponent.class);
@@ -147,7 +156,7 @@ public final class DrawSystem extends System implements Disposable {
     INSTANCE = this;
   }
 
-  private void onEntityChanged(Entity changed, boolean added) {
+  protected void onEntityChanged(Entity changed, boolean added) {
     if (changed.fetch(DrawComponent.class).isEmpty()) return;
     DSData data = DSData.build(changed);
     int depth = data.dc.depth();
@@ -581,7 +590,7 @@ public final class DrawSystem extends System implements Disposable {
    * processing into pooled FBOs using ping-ponging. These FBOs use LOCAL transformations (padding,
    * scale) and ignore world position/rotation.
    */
-  private void renderEntitiesPass1() {
+  protected void renderEntitiesPass1() {
     for (List<Entity> group : sortedEntities.values()) {
       for (Entity entity : group) {
         DSData dsd = DSData.build(entity);
@@ -598,7 +607,7 @@ public final class DrawSystem extends System implements Disposable {
    *
    * @param dsd the data record of the entity to process
    */
-  private void processShaderPassesSingleEntity(final DSData dsd) {
+  protected void processShaderPassesSingleEntity(final DSData dsd) {
     // The outline is drawn over the lit scene, see drawOverlays.
     drawOutlines(dsd.dc.shaders(), false);
     FrameBuffer generated = processShaders(dsd.dc.getSprite(), dsd.dc.shaders(), dsd.pc);
@@ -1152,7 +1161,13 @@ public final class DrawSystem extends System implements Disposable {
     return dc.depth() >= DepthLayer.Normal.depth() && dc.depth() < DepthLayer.AbovePlayer.depth();
   }
 
-  private static boolean isGrounded(DrawComponent dc) {
+  /**
+   * Checks whether the given draw component belongs to a grounded depth.
+   *
+   * @param dc the draw component to check
+   * @return true if the component belongs to a grounded depth, false otherwise
+   */
+  public static boolean isGrounded(DrawComponent dc) {
     for (int depth : GROUNDED_DEPTHS) {
       if (dc.depth() == depth) return true;
     }
@@ -1171,7 +1186,7 @@ public final class DrawSystem extends System implements Disposable {
    * @return true if the entity should be drawn, false otherwise
    * @see DrawComponent#isVisible()
    */
-  private static boolean shouldDraw(DSData data) {
+  protected static boolean shouldDraw(DSData data) {
     if (!data.dc.isVisible()) {
       return false;
     }
@@ -1220,14 +1235,15 @@ public final class DrawSystem extends System implements Disposable {
     return getInstance().shadersActiveLastFrame;
   }
 
-  /* package-private */ record DSData(Entity e, DrawComponent dc, PositionComponent pc) {
+  // Package-private to allow direct testing
+  protected record DSData(Entity e, DrawComponent dc, PositionComponent pc) {
     /**
      * Builds the data record used by this system.
      *
      * @param entity The entity with a DrawComponent and a PositionComponent
      * @return The data record
      */
-    static DSData build(final Entity entity) {
+    protected static DSData build(final Entity entity) {
       DrawComponent dc =
           entity
               .fetch(DrawComponent.class)

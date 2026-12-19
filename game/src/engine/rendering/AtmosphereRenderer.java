@@ -214,6 +214,16 @@ public final class AtmosphereRenderer implements Disposable {
   }
 
   /**
+   * Returns the current position.
+   *
+   * @param e the entity whose position is requested
+   * @return the current position of the entity
+   */
+  public Point getPosition(Entity e) {
+    return positions.get(e);
+  }
+
+  /**
    * Draws the floor pass of the level inside the scene view. Contact shadows and kicked-up dust
    * follow, then {@link #drawWalls}.
    *
