@@ -139,7 +139,7 @@ public final class DrawSystem extends System implements Disposable {
     return INSTANCE;
   }
 
-  public TreeMap<Integer, List<Entity>> getSortedEntities(){
+  public TreeMap<Integer, List<Entity>> getSortedEntities() {
     return sortedEntities;
   }
 

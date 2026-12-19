@@ -1,5 +1,8 @@
 package engine.systems;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
 import engine.Entity;
 import engine.components.DrawComponent;
 import engine.components.PositionComponent;
@@ -7,21 +10,15 @@ import engine.rendering.AtmosphereRenderer;
 import engine.utils.Point;
 import engine.utils.components.MissingComponentException;
 import engine.utils.components.draw.shader.ShaderList;
+import java.lang.reflect.Field;
+import java.util.List;
+import java.util.Optional;
+import java.util.TreeMap;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
-
-
-import java.lang.reflect.Field;
-import java.util.List;
-import java.util.Optional;
-import java.util.TreeMap;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
-
 
 class RenderEntityPass1Test {
 
@@ -39,40 +36,30 @@ class RenderEntityPass1Test {
   void setup() throws Exception {
     drawSystem = spy(DrawSystem.getInstance());
 
-    mockedStatic = Mockito.mockStatic(
-      DrawSystem.class,
-      Mockito.CALLS_REAL_METHODS
-    );
-
+    mockedStatic = Mockito.mockStatic(DrawSystem.class, Mockito.CALLS_REAL_METHODS);
 
     entity = mock(Entity.class);
     dc = mock(DrawComponent.class);
     pc = mock(PositionComponent.class);
     sl = mock(ShaderList.class);
 
-    //Reflections
+    // Reflections
     Field field = DrawSystem.class.getDeclaredField("atmosphere");
     field.setAccessible(true);
     ar = mock(AtmosphereRenderer.class);
     field.set(drawSystem, ar);
 
+    when(entity.fetch(DrawComponent.class)).thenReturn(Optional.of(dc));
 
-    when(entity.fetch(DrawComponent.class))
-      .thenReturn(Optional.of(dc));
-
-    when(entity.fetch(PositionComponent.class))
-      .thenReturn(Optional.of(pc));
+    when(entity.fetch(PositionComponent.class)).thenReturn(Optional.of(pc));
 
     when(dc.shaders()).thenReturn(sl);
 
-
-    doNothing().when(drawSystem)
-      .processShaderPassesSingleEntity(any());
+    doNothing().when(drawSystem).processShaderPassesSingleEntity(any());
 
     /*doReturn(true).when(drawSystem)
       .shouldDraw(any());*/
-    mockedStatic.when(() -> DrawSystem.shouldDraw(any()))
-      .thenReturn(true);
+    mockedStatic.when(() -> DrawSystem.shouldDraw(any())).thenReturn(true);
 
   }
 
@@ -82,7 +69,7 @@ class RenderEntityPass1Test {
     drawSystem.onEntityChanged(entity, false);
   }
 
-  void setUpAtmosphere(){
+  void setUpAtmosphere() {
     ar = new AtmosphereRenderer();
   }
 
@@ -93,15 +80,11 @@ class RenderEntityPass1Test {
     DrawComponent dc = mock(DrawComponent.class);
     PositionComponent pc = mock(PositionComponent.class);
 
-    when(entity.fetch(DrawComponent.class))
-      .thenReturn(Optional.of(dc));
+    when(entity.fetch(DrawComponent.class)).thenReturn(Optional.of(dc));
 
-    when(entity.fetch(PositionComponent.class))
-      .thenReturn(Optional.of(pc));
-
+    when(entity.fetch(PositionComponent.class)).thenReturn(Optional.of(pc));
 
     DrawSystem.DSData result = DrawSystem.DSData.build(entity);
-
 
     assertSame(entity, result.e());
     assertSame(dc, result.dc());
@@ -113,9 +96,7 @@ class RenderEntityPass1Test {
 
     Entity entity = mock(Entity.class);
 
-    when(entity.fetch(DrawComponent.class))
-      .thenReturn(Optional.empty());
-
+    when(entity.fetch(DrawComponent.class)).thenReturn(Optional.empty());
 
     assertThrows(MissingComponentException.class, () -> DrawSystem.DSData.build(entity));
 
@@ -129,13 +110,9 @@ class RenderEntityPass1Test {
     Entity entity = mock(Entity.class);
     DrawComponent dc = mock(DrawComponent.class);
 
-    when(entity.fetch(DrawComponent.class))
-      .thenReturn(Optional.of(dc));
+    when(entity.fetch(DrawComponent.class)).thenReturn(Optional.of(dc));
 
-    when(entity.fetch(PositionComponent.class))
-      .thenReturn(Optional.empty());
-
-
+    when(entity.fetch(PositionComponent.class)).thenReturn(Optional.empty());
 
     assertThrows(MissingComponentException.class, ()-> DrawSystem.DSData.build(entity));
 
@@ -144,7 +121,7 @@ class RenderEntityPass1Test {
   }
 
   @Test
-  void areEntitiesCorrectlyAddedToPositionsInAtmosphereRenderer(){
+  void areEntitiesCorrectlyAddedToPositionsInAtmosphereRenderer() {
 
     setUpAtmosphere();
     Point mockedPoint = new Point(2.0f, 1.0f);
@@ -157,7 +134,7 @@ class RenderEntityPass1Test {
   }
 
   @Test
-  void isAnEmptyListOfSortedEntitiesCorrectlyHandled(){
+  void isAnEmptyListOfSortedEntitiesCorrectlyHandled() {
 
     TreeMap<Integer, List<Entity>>  sortedEntities = drawSystem.getSortedEntities();
     sortedEntities.clear();
@@ -168,7 +145,7 @@ class RenderEntityPass1Test {
   }
 
   @Test
-  void isVariableGroundedCorrectlySetTrueInMapSortedEntities(){
+  void isVariableGroundedCorrectlySetTrueInMapSortedEntities() {
 
     setUpAtmosphere();
 
@@ -181,7 +158,7 @@ class RenderEntityPass1Test {
   }
 
   @Test
-  void isVariableGroundedCorrectlySetFalseInMapSortedEntities(){
+  void isVariableGroundedCorrectlySetFalseInMapSortedEntities() {
 
     setUpAtmosphere();
 
@@ -203,8 +180,7 @@ class RenderEntityPass1Test {
     drawSystem.onEntityChanged(entity, true);
     drawSystem.renderEntitiesPass1();
 
-    verify(drawSystem, times(1))
-      .processShaderPassesSingleEntity(any());
+    verify(drawSystem, times(1)).processShaderPassesSingleEntity(any());
   }
 
   @Test
@@ -217,8 +193,7 @@ class RenderEntityPass1Test {
     drawSystem.onEntityChanged(entity, true);
     drawSystem.renderEntitiesPass1();
 
-    verify(drawSystem, never())
-      .processShaderPassesSingleEntity(any());
+    verify(drawSystem, never()).processShaderPassesSingleEntity(any());
   }
 
 }
