@@ -23,7 +23,7 @@ import static engine.rendering.renderingPipeline.DrawHandler.makeTransform;
  * <p>Entities
  * behind or at the level depth are excluded. (They are not visible)
  */
-public class BasesPass extends RenderPass {
+public class BaseRenderPass extends RenderPass {
 
   /**
    * Renders the base layers and stores the resulting framebuffer in the render context.
