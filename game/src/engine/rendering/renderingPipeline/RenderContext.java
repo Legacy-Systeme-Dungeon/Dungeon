@@ -11,6 +11,7 @@ import engine.rendering.renderingPipeline.entities.DSData;
 import engine.utils.components.draw.FrameBufferPool;
 import engine.utils.components.draw.shader.ShaderList;
 
+import java.awt.*;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -41,6 +42,7 @@ public class RenderContext {
   private FrameBuffer levelFbo;
   private Optional<FrameBuffer> emissive;
   private FrameBuffer baseFbo;
+  private FrameBuffer gradedFbo;
 
   public RenderContext(
     SpriteBatch fboBatch,
@@ -89,6 +91,7 @@ public class RenderContext {
 
     this.emissive = Optional.empty();
     this.baseFbo = null;
+    this.gradedFbo = null;
   }
 
   // getters (using record-style naming scheme)
@@ -184,6 +187,10 @@ public class RenderContext {
     return baseFbo;
   }
 
+  public FrameBuffer gradedFbo() {
+    return gradedFbo;
+  }
+
   public void setLevelFbo(FrameBuffer levelFbo) {
     this.levelFbo = levelFbo;
   }
@@ -194,5 +201,9 @@ public class RenderContext {
 
   public void setBaseFbo(FrameBuffer baseFbo) {
     this.baseFbo = baseFbo;
+  }
+
+  public void setGradedFbo(FrameBuffer gradedFbo) {
+    this.gradedFbo = gradedFbo;
   }
 }
