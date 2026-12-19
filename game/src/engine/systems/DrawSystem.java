@@ -1175,7 +1175,7 @@ public final class DrawSystem extends System implements Disposable {
    * @return true if the entity should be drawn, false otherwise
    * @see DrawComponent#isVisible()
    */
-  protected boolean shouldDraw(DSData data) {
+  protected static boolean shouldDraw(DSData data) {
     if (!data.dc.isVisible()) {
       return false;
     }

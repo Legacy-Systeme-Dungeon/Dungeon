@@ -10,6 +10,8 @@ import engine.utils.components.draw.shader.ShaderList;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
+import org.mockito.Mockito;
 
 
 import java.lang.reflect.Field;
@@ -31,9 +33,17 @@ class RenderEntityPass1Test {
   private ShaderList sl;
   private AtmosphereRenderer ar;
 
+  private MockedStatic<DrawSystem> mockedStatic;
+
   @BeforeEach
   void setup() throws Exception {
     drawSystem = spy(DrawSystem.getInstance());
+
+    mockedStatic = Mockito.mockStatic(
+      DrawSystem.class,
+      Mockito.CALLS_REAL_METHODS
+    );
+
 
     entity = mock(Entity.class);
     dc = mock(DrawComponent.class);
@@ -59,12 +69,16 @@ class RenderEntityPass1Test {
     doNothing().when(drawSystem)
       .processShaderPassesSingleEntity(any());
 
-    doReturn(true).when(drawSystem)
-      .shouldDraw(any());
+    /*doReturn(true).when(drawSystem)
+      .shouldDraw(any());*/
+    mockedStatic.when(() -> DrawSystem.shouldDraw(any()))
+      .thenReturn(true);
+
   }
 
   @AfterEach
   void cleanup() {
+    mockedStatic.close();
     drawSystem.onEntityChanged(entity, false);
   }
 
