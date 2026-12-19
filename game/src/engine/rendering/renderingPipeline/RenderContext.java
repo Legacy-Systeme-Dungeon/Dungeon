@@ -40,6 +40,7 @@ public class RenderContext {
   private FrameBuffer FboB; //may be final (depends on future renderPasses)
   private FrameBuffer levelFbo;
   private Optional<FrameBuffer> emissive;
+  private FrameBuffer baseFbo;
 
   public RenderContext(
     SpriteBatch fboBatch,
@@ -86,7 +87,8 @@ public class RenderContext {
     this.secondsElapsed = secondsElapsed;
     this.shadersActiveLastFrame = shadersActiveLastFrame;
 
-    emissive = Optional.empty();
+    this.emissive = Optional.empty();
+    this.baseFbo = null;
   }
 
   // getters (using record-style naming scheme)
@@ -178,11 +180,19 @@ public class RenderContext {
     return emissive;
   }
 
+  public FrameBuffer baseFbo() {
+    return baseFbo;
+  }
+
   public void setLevelFbo(FrameBuffer levelFbo) {
     this.levelFbo = levelFbo;
   }
 
   public void setEmissive(Optional<FrameBuffer> emissive) {
     this.emissive = emissive;
+  }
+
+  public void setBaseFbo(FrameBuffer baseFbo) {
+    this.baseFbo = baseFbo;
   }
 }
