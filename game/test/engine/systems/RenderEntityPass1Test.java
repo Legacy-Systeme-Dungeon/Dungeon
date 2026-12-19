@@ -13,7 +13,9 @@ import org.junit.jupiter.api.Test;
 
 
 import java.lang.reflect.Field;
+import java.util.List;
 import java.util.Optional;
+import java.util.TreeMap;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -68,7 +70,7 @@ class RenderEntityPass1Test {
 
   @Test
   void shouldBuildDSDataWithCorrectComponents() {
-    // Arrange
+
     Entity entity = mock(Entity.class);
     DrawComponent dc = mock(DrawComponent.class);
     PositionComponent pc = mock(PositionComponent.class);
@@ -79,10 +81,10 @@ class RenderEntityPass1Test {
     when(entity.fetch(PositionComponent.class))
       .thenReturn(Optional.of(pc));
 
-    // Act
+
     DrawSystem.DSData result = DrawSystem.DSData.build(entity);
 
-    // Assert
+
     assertSame(entity, result.e());
     assertSame(dc, result.dc());
     assertSame(pc, result.pc());
@@ -90,13 +92,13 @@ class RenderEntityPass1Test {
 
   @Test
   void shouldThrowExceptionWhenDrawComponentIsMissing() {
-    // Arrange
+
     Entity entity = mock(Entity.class);
 
     when(entity.fetch(DrawComponent.class))
       .thenReturn(Optional.empty());
 
-    //Act & Assert
+
     assertThrows(MissingComponentException.class, () -> DrawSystem.DSData.build(entity));
 
     verify(entity).fetch(DrawComponent.class);
@@ -105,7 +107,7 @@ class RenderEntityPass1Test {
 
   @Test
   void shouldThrowExceptionWhenPositionComponentIsMissing() {
-    // Arrange
+
     Entity entity = mock(Entity.class);
     DrawComponent dc = mock(DrawComponent.class);
 
@@ -115,7 +117,8 @@ class RenderEntityPass1Test {
     when(entity.fetch(PositionComponent.class))
       .thenReturn(Optional.empty());
 
-    // Act & Assert
+
+
     assertThrows(MissingComponentException.class, ()-> DrawSystem.DSData.build(entity));
 
     verify(entity).fetch(DrawComponent.class);
@@ -123,8 +126,8 @@ class RenderEntityPass1Test {
   }
 
   @Test
-  void areEntitiesAddedToPositionsInAtmosphereRenderer(){
-    //Arrange
+  void areEntitiesCorrectlyAddedToPositionsInAtmosphereRenderer(){
+
     AtmosphereRenderer ar = new AtmosphereRenderer();
     Point mockedPoint = new Point(2.0f, 1.0f);
 
@@ -132,8 +135,17 @@ class RenderEntityPass1Test {
     ar.addEntity(entity, dc, pc, true);
     Point pointInPositions = ar.getPosition(entity);
 
-    //Assert
     assertEquals(mockedPoint, pointInPositions);
+  }
+
+  @Test
+  void isAnEmptyListOfSortedEntitiesCorrectlyHandled(){
+
+    TreeMap<Integer, List<Entity>>  sortedEntities = drawSystem.getSortedEntities();
+    sortedEntities.clear();
+    drawSystem.renderEntitiesPass1();
+    assertDoesNotThrow(() -> drawSystem.renderEntitiesPass1());
+
   }
 
   @Test
