@@ -1,23 +1,31 @@
 package engine.systems;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.badlogic.gdx.graphics.glutils.FrameBuffer;
 import engine.Entity;
 import engine.components.DrawComponent;
 import engine.components.PositionComponent;
+import engine.systems.DrawSystem.DSData;
 import engine.utils.components.draw.FrameBufferPool;
 import engine.utils.components.draw.shader.OutlineShader;
 import engine.utils.components.draw.shader.ShaderList;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import com.badlogic.gdx.graphics.glutils.FrameBuffer;
-import org.junit.jupiter.api.Test;
-
+import java.lang.reflect.Field;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
-
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 
 public class DrawFinalTest {
@@ -30,18 +38,16 @@ public class DrawFinalTest {
   private DrawSystem.DSData data;
 
   @BeforeEach
-  void setUp(){
+  void setUp() {
     drawSystem = spy(DrawSystem.getInstance());
     entity = mock(Entity.class);
     drawComponent = mock(DrawComponent.class);
     positionComponent = mock(PositionComponent.class);
     shaderList = mock(ShaderList.class);
 
-    when(entity.fetch(DrawComponent.class))
-      .thenReturn(Optional.of(drawComponent));
+    when(entity.fetch(DrawComponent.class)).thenReturn(Optional.of(drawComponent));
 
-    when(entity.fetch(PositionComponent.class))
-      .thenReturn(Optional.of(positionComponent));
+    when(entity.fetch(PositionComponent.class)).thenReturn(Optional.of(positionComponent));
 
     when(drawComponent.shaders()).thenReturn(shaderList);
 
@@ -49,14 +55,13 @@ public class DrawFinalTest {
   }
 
   @AfterEach
-  void afterEach(){
+  void afterEach() {
     drawSystem.entityFboCache.clear();
     drawSystem.outlined.clear();
-
   }
 
   @Test
-  void doesDrawFinalCallDrawWhenNoFramebufferExists(){
+  void doesDrawFinalCallDrawWhenNoFramebufferExists() {
 
     doNothing().when(drawSystem).draw(any());
     doNothing().when(drawSystem).drawShaded(any(), any());
@@ -65,11 +70,10 @@ public class DrawFinalTest {
 
     verify(drawSystem).draw(data);
     verify(drawSystem, never()).drawShaded(any(), any());
-
   }
 
   @Test
-  void doesDrawFinalCallDrawShadedIfAFramebufferExists(){
+  void doesDrawFinalCallDrawShadedIfAFramebufferExists() {
 
     FrameBuffer fbo = mock(FrameBuffer.class);
 
@@ -100,17 +104,17 @@ public class DrawFinalTest {
     doNothing().when(drawSystem).drawShaded(any(), any());
     when(shaderList.getEnabledSorted()).thenReturn(Collections.emptyList());
 
-    try{
+    try {
       drawSystem.drawFinal(data);
       assertFalse(DrawSystem.hasOutline(shaderList));
       verify(pool).free(fbo);
-    } finally{
+    } finally {
       poolField.set(drawSystem, originalPool);
     }
   }
 
   @Test
-  void doesDrawFinalRemoveTheRightFramebufferFromCacheIfNoOutlineExists(){
+  void doesDrawFinalRemoveTheRightFramebufferFromCacheIfNoOutlineExists() {
 
     FrameBuffer correctFbo = mock(FrameBuffer.class);
     FrameBuffer wrongFbo = mock(FrameBuffer.class);
@@ -126,11 +130,10 @@ public class DrawFinalTest {
 
     assertFalse(drawSystem.entityFboCache.containsKey(entity));
     assertSame(wrongFbo, drawSystem.entityFboCache.get(otherEntity));
-
   }
 
   @Test
-  void doesDrawFinalPutTheFramebufferInMapOutlinedIfAnEntityHasAOutline(){
+  void doesDrawFinalPutTheFramebufferInMapOutlinedIfAnEntityHasAOutline() {
 
     FrameBuffer fbo = mock(FrameBuffer.class);
 
