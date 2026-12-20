@@ -139,6 +139,15 @@ public final class DrawSystem extends System implements Disposable {
     return INSTANCE;
   }
 
+  /**
+   * Returns the entities sorted by their depth.
+   *
+   * @return entities grouped by depth
+   */
+  public TreeMap<Integer, List<Entity>> getSortedEntities() {
+    return sortedEntities;
+  }
+
   public void putEntityFboCache(Entity entity, FrameBuffer fbo){
     entityFboCache.put(entity, fbo);
   }
@@ -151,7 +160,7 @@ public final class DrawSystem extends System implements Disposable {
     INSTANCE = this;
   }
 
-  private void onEntityChanged(Entity changed, boolean added) {
+  protected void onEntityChanged(Entity changed, boolean added) {
     if (changed.fetch(DrawComponent.class).isEmpty()) return;
     DSData data = DSData.build(changed);
     int depth = data.dc.depth();
@@ -385,7 +394,7 @@ public final class DrawSystem extends System implements Disposable {
   }
 
   /** Renders the scene through all passes; runs between the atmosphere's frame start and end. */
-  private void renderScene() {
+  protected void renderScene() {
     // Pass 1: Render shaders to FBOs (Entity-local shaders)
     renderEntitiesPass1();
     atmosphere.hide(hiddenAreas());
@@ -494,8 +503,8 @@ public final class DrawSystem extends System implements Disposable {
    * @param height The height of the scene/FBO
    * @return The FBO containing the final, processed layer content
    */
-  private FrameBuffer drawToIntermediateFbo(
-      Runnable renderAction, ShaderList shaders, int width, int height) {
+  protected FrameBuffer drawToIntermediateFbo(
+    Runnable renderAction, ShaderList shaders, int width, int height) {
     // Obtain two FBOs for ping-ponging
     FrameBuffer fboA = FBO_POOL.obtain(width, height);
     FrameBuffer fboB = FBO_POOL.obtain(width, height);
@@ -585,7 +594,7 @@ public final class DrawSystem extends System implements Disposable {
    * processing into pooled FBOs using ping-ponging. These FBOs use LOCAL transformations (padding,
    * scale) and ignore world position/rotation.
    */
-  private void renderEntitiesPass1() {
+  protected void renderEntitiesPass1() {
     for (List<Entity> group : sortedEntities.values()) {
       for (Entity entity : group) {
         DSData dsd = DSData.build(entity);
@@ -602,7 +611,7 @@ public final class DrawSystem extends System implements Disposable {
    *
    * @param dsd the data record of the entity to process
    */
-  private void processShaderPassesSingleEntity(final DSData dsd) {
+  protected void processShaderPassesSingleEntity(final DSData dsd) {
     // The outline is drawn over the lit scene, see drawOverlays.
     drawOutlines(dsd.dc.shaders(), false);
     FrameBuffer generated = processShaders(dsd.dc.getSprite(), dsd.dc.shaders(), dsd.pc);
@@ -947,7 +956,7 @@ public final class DrawSystem extends System implements Disposable {
         .translate(-cfg.size().x() / 2f, -cfg.size().y() / 2f);
   }
 
-  private void setTextureFiltering(Texture t) {
+  protected void setTextureFiltering(Texture t) {
     t.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
   }
 
@@ -1175,7 +1184,7 @@ public final class DrawSystem extends System implements Disposable {
    * @return true if the entity should be drawn, false otherwise
    * @see DrawComponent#isVisible()
    */
-  private static boolean shouldDraw(DSData data) {
+  protected static boolean shouldDraw(DSData data) {
     if (!data.dc.isVisible()) {
       return false;
     }
