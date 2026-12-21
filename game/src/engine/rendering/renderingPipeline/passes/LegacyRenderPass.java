@@ -3,21 +3,16 @@ package engine.rendering.renderingPipeline.passes;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
-import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.glutils.FrameBuffer;
 import engine.Entity;
 import engine.components.DrawComponent;
-import engine.game.ECSManagement;
 import engine.rendering.AtmosphereRenderer;
-import engine.rendering.EmissiveSprites;
-import engine.rendering.WorldOverlay;
 import engine.rendering.renderingPipeline.DrawHandler;
 import engine.rendering.renderingPipeline.RenderContext;
 import engine.rendering.renderingPipeline.RenderPass;
 import engine.rendering.renderingPipeline.entities.DSData;
 import engine.systems.CameraSystem;
 import engine.utils.Vector2;
-import engine.utils.components.draw.BlendUtils;
 import engine.utils.components.draw.DepthLayer;
 import engine.utils.components.draw.DrawConfig;
 import engine.utils.components.draw.shader.AbstractShader;
@@ -123,7 +118,7 @@ public class LegacyRenderPass extends RenderPass {
 
     renderContext.emissive().ifPresent(renderContext.FBO_POOL()::free);
     renderContext.FBO_POOL().free(renderContext.baseFbo());
-    drawOverlays(renderContext, graded, renderContext.drawn());
+    // drawOverlays(renderContext, graded, renderContext.drawn());
 
     FrameBuffer finalFbo =
       applyShadersAndCompose(renderContext, graded, fboB, renderContext.sceneShaders(), sceneWidth, sceneHeight);
@@ -191,113 +186,6 @@ public class LegacyRenderPass extends RenderPass {
     for (AbstractShader shader : shaders.getEnabledSorted()) {
       if (shader instanceof OutlineShader outline) outline.drawsOutline(draw);
     }
-  }
-
-  /**
-   * Draws the outlines of the frame and the world overlays of the registered systems onto the lit
-   * scene. Like rendering itself, overlays keep drawing while a pausing dialog has stopped the
-   * systems.
-   *
-   * @param graded the lit scene
-   * @param drawn the drawn entities, back to front
-   */
-  private void drawOverlays(RenderContext renderContext, FrameBuffer graded, List<DSData> drawn) {
-    List<WorldOverlay> overlays =
-      ECSManagement.systems().values().stream()
-        .filter(s -> s instanceof WorldOverlay)
-        .map(WorldOverlay.class::cast)
-        .toList();
-    // Outlines mark what the player can use, so they keep their colour in the dark: render the
-    // sprite with its outlines, cut the sprite out and draw the rest over the lit scene.
-    Map<DSData, FrameBuffer> outlines = new LinkedHashMap<>();
-    renderContext.outlined().forEach(
-      (dsd, sprite) -> {
-        FrameBuffer outline = processShaders(renderContext, dsd.dc().getSprite(), dsd.dc().shaders(), dsd.pc());
-        cutOut(renderContext, outline, sprite);
-        renderContext.FBO_POOL().free(sprite);
-        outlines.put(dsd, outline);
-      });
-    renderContext.outlined().clear();
-    if (overlays.isEmpty() && outlines.isEmpty()) return;
-    int width = graded.getWidth();
-    int height = graded.getHeight();
-    Optional<FrameBuffer> outlineLayer =
-      outlines.isEmpty()
-        ? Optional.empty()
-        : Optional.of(
-        drawToIntermediateFbo(
-          renderContext, () -> drawOutlineLayer(renderContext, drawn, outlines), null, width, height));
-    outlines.values().forEach(renderContext.FBO_POOL()::free);
-    graded.begin();
-    renderContext.batch().setProjectionMatrix(renderContext.fboProjectionMatrix().setToOrtho2D(0, 0, width, height));
-    renderContext.batch().begin();
-    outlineLayer.ifPresent(layer -> drawFboToBatch(renderContext, layer, width, height));
-    renderContext.batch().setProjectionMatrix(CameraSystem.camera().combined);
-    BlendUtils.setBlending(renderContext.batch());
-    overlays.forEach(o -> o.drawOverlay(renderContext.batch()));
-    renderContext.batch().setColor(Color.WHITE);
-    renderContext.batch().end();
-    graded.end();
-    outlineLayer.ifPresent(renderContext.FBO_POOL()::free);
-  }
-
-  /**
-   * Draws the outlines in drawing order and erases them where an entity drawn later covers them, so
-   * an outline stays behind whatever stands in front of its entity.
-   *
-   * @param drawn the drawn entities, back to front
-   * @param outlines the outline of each outlined entity
-   */
-  private void drawOutlineLayer(RenderContext renderContext, List<DSData> drawn, Map<DSData, FrameBuffer> outlines) {
-    boolean any = false;
-    for (DSData d : drawn) {
-      FrameBuffer outline = outlines.get(d);
-      if (outline != null) {
-        BlendUtils.setBlending(renderContext.batch());
-        renderContext.batch().setColor(Color.WHITE);
-        drawShaded(renderContext, d, outline);
-        any = true;
-        continue;
-      }
-      float alpha = d.dc().tintColor() == -1 ? 1f : (d.dc().tintColor() & 0xFF) / 255f;
-      if (!any || alpha == 0) continue;
-      renderContext.batch().setBlendFunction(GL20.GL_ZERO, GL20.GL_ONE_MINUS_SRC_ALPHA);
-      renderContext.batch().setColor(1, 1, 1, alpha);
-      DrawConfig conf = makeConfig(d, Vector2.of(d.dc().getWidth(), d.dc().getHeight()), d.pc().scale());
-      renderContext.batch()
-        .draw(
-          d.dc().getSprite(),
-          conf.size().x(),
-          conf.size().y(),
-          makeTransform(d.pc().position(), conf));
-    }
-    BlendUtils.setBlending(renderContext.batch());
-    renderContext.batch().setColor(Color.WHITE);
-  }
-
-  /**
-   * Subtracts a sprite from its outlined version, which leaves only the outlines. Both must come
-   * from {@link RenderPass#processShaders} with the same shaders, so they match in size and, as outline
-   * shaders pass the sprite through unchanged, in every sprite pixel.
-   *
-   * @param target the sprite with its outlines
-   * @param sprite the sprite without them
-   */
-  public static void cutOut(RenderContext renderContext, FrameBuffer target, FrameBuffer sprite) {
-    int width = target.getWidth();
-    int height = target.getHeight();
-    renderContext.fboProjectionMatrix().setToOrtho2D(0, 0, width, height);
-    target.begin();
-    renderContext.fboBatch().setProjectionMatrix(renderContext.fboProjectionMatrix());
-    renderContext.fboBatch().begin();
-    renderContext.fboBatch().setBlendFunction(GL20.GL_ONE, GL20.GL_ONE);
-    Gdx.gl.glBlendEquation(GL20.GL_FUNC_REVERSE_SUBTRACT);
-    renderContext.fboRegion().setRegion(sprite.getColorBufferTexture());
-    renderContext.fboRegion().flip(false, true);
-    renderContext.fboBatch().draw(renderContext.fboRegion(), 0, 0, width, height);
-    renderContext.fboBatch().end();
-    Gdx.gl.glBlendEquation(GL20.GL_FUNC_ADD);
-    target.end();
   }
 
   /**

@@ -415,6 +415,7 @@ public final class DrawSystem extends System implements Disposable {
       new EntityDepthGroupRenderPass(),
       new EmissiveRenderPass(),
       new BaseRenderPass(),
+//      new OverlayPass(),
       new LegacyRenderPass()
     ));
 
