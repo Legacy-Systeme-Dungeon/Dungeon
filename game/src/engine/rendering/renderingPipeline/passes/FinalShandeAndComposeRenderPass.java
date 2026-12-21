@@ -11,6 +11,7 @@ public class FinalShandeAndComposeRenderPass extends RenderPass {
 
   /**
    * Final scene composition and shading.
+   * @param renderContext context
    */
   @Override
   public void render(RenderContext renderContext) {

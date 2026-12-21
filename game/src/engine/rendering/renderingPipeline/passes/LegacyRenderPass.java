@@ -121,8 +121,8 @@ public class LegacyRenderPass extends RenderPass {
 //    FrameBuffer finalFbo =
 //      applyShadersAndCompose(renderContext, renderContext.gradedFbo(), renderContext.fboB(), renderContext.sceneShaders(), sceneWidth, sceneHeight);
 
-    Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
-    renderContext.atmosphereRenderer().present(renderContext.finalFbo(), renderContext.batch());
+//    Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
+//    renderContext.atmosphereRenderer().present(renderContext.finalFbo(), renderContext.batch());
 
 //    renderContext.FBO_POOL().free(fboA);
 //    renderContext.FBO_POOL().free(fboB);
