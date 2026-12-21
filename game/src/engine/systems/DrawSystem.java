@@ -428,6 +428,7 @@ public final class DrawSystem extends System implements Disposable {
       new BaseRenderPass(),
       new GradedRenderPass(),
       new OverlayPass(),
+      new FinalShandeAndComposeRenderPass(),
       new LegacyRenderPass()
     ));
 

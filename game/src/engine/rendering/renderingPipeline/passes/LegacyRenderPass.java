@@ -1,23 +1,16 @@
 package engine.rendering.renderingPipeline.passes;
 
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
-import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.glutils.FrameBuffer;
 import engine.Entity;
 import engine.components.DrawComponent;
-import engine.game.ECSManagement;
 import engine.rendering.AtmosphereRenderer;
-import engine.rendering.EmissiveSprites;
-import engine.rendering.WorldOverlay;
 import engine.rendering.renderingPipeline.DrawHandler;
 import engine.rendering.renderingPipeline.RenderContext;
 import engine.rendering.renderingPipeline.RenderPass;
 import engine.rendering.renderingPipeline.entities.DSData;
-import engine.systems.CameraSystem;
 import engine.utils.Vector2;
-import engine.utils.components.draw.BlendUtils;
 import engine.utils.components.draw.DepthLayer;
 import engine.utils.components.draw.DrawConfig;
 import engine.utils.components.draw.shader.AbstractShader;
@@ -125,11 +118,11 @@ public class LegacyRenderPass extends RenderPass {
 //    renderContext.FBO_POOL().free(renderContext.baseFbo());
     // drawOverlays(renderContext, graded, renderContext.drawn());
 
-    FrameBuffer finalFbo =
-      applyShadersAndCompose(renderContext, renderContext.gradedFbo(), renderContext.fboB(), renderContext.sceneShaders(), sceneWidth, sceneHeight);
+//    FrameBuffer finalFbo =
+//      applyShadersAndCompose(renderContext, renderContext.gradedFbo(), renderContext.fboB(), renderContext.sceneShaders(), sceneWidth, sceneHeight);
 
     Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
-    renderContext.atmosphereRenderer().present(finalFbo, renderContext.batch());
+    renderContext.atmosphereRenderer().present(renderContext.finalFbo(), renderContext.batch());
 
 //    renderContext.FBO_POOL().free(fboA);
 //    renderContext.FBO_POOL().free(fboB);

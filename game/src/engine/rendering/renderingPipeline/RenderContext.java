@@ -43,6 +43,7 @@ public class RenderContext {
   private Optional<FrameBuffer> emissive;
   private FrameBuffer baseFbo;
   private FrameBuffer gradedFbo;
+  private FrameBuffer finalFbo;
 
   public RenderContext(
     SpriteBatch fboBatch,
@@ -191,6 +192,10 @@ public class RenderContext {
     return gradedFbo;
   }
 
+  public FrameBuffer finalFbo() {
+    return finalFbo;
+  }
+
   public void setLevelFbo(FrameBuffer levelFbo) {
     this.levelFbo = levelFbo;
   }
@@ -205,5 +210,9 @@ public class RenderContext {
 
   public void setGradedFbo(FrameBuffer gradedFbo) {
     this.gradedFbo = gradedFbo;
+  }
+
+  public void setFinalFbo(FrameBuffer finalFbo) {
+    this.finalFbo = finalFbo;
   }
 }
