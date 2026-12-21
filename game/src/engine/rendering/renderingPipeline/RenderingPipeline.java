@@ -27,12 +27,20 @@ public class RenderingPipeline {
 
   /**
    * Executes all render passes in their defined order. (Order of list)
-   * <p>
-   * Each pass receives the pipeline's shared {@link RenderContext}.
+   * <p> Each pass receives the pipeline's shared {@link RenderContext}.
    */
   public void execute() {
     for (RenderPass pass : renderPasses) {
       pass.render(context);
+    }
+  }
+
+  /**
+   * Frees up shared FBOs from the RenderContext
+   */
+  public void freeAll() {
+    for (RenderPass pass : renderPasses) {
+      pass.free(context);
     }
   }
 

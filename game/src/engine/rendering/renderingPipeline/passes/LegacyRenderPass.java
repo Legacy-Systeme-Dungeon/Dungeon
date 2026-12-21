@@ -116,8 +116,8 @@ public class LegacyRenderPass extends RenderPass {
 
     FrameBuffer graded = renderContext.atmosphereRenderer().grade(fboA, renderContext.emissive(), renderContext.baseFbo(), renderContext.batch());
 
-    renderContext.emissive().ifPresent(renderContext.FBO_POOL()::free);
-    renderContext.FBO_POOL().free(renderContext.baseFbo());
+//    renderContext.emissive().ifPresent(renderContext.FBO_POOL()::free);
+//    renderContext.FBO_POOL().free(renderContext.baseFbo());
     // drawOverlays(renderContext, graded, renderContext.drawn());
 
     FrameBuffer finalFbo =

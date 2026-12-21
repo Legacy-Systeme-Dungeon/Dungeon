@@ -1,7 +1,6 @@
 package engine.rendering.renderingPipeline.passes;
 
 import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.graphics.glutils.FrameBuffer;
 import engine.rendering.EmissiveSprites;
 import engine.rendering.renderingPipeline.RenderContext;
 import engine.rendering.renderingPipeline.RenderPass;
@@ -28,6 +27,11 @@ public class EmissiveRenderPass extends RenderPass {
           renderContext.atmosphereRenderer().width(), renderContext.atmosphereRenderer().height()))
         : Optional.empty()
     );
+  }
+
+  @Override
+  public void free(RenderContext renderContext) {
+    renderContext.emissive().ifPresent(renderContext.FBO_POOL()::free);
   }
 
   /**

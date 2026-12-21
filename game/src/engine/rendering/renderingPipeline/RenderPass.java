@@ -25,6 +25,16 @@ public abstract class RenderPass {
 
   public abstract void render(RenderContext renderContext);
 
+  /**
+   * Needs to be Overwritten by a pass when it writes an FBO to the RenderContext for other passes to use.
+   * This FBO needs to be freed so it's available in the FBO Pool again.
+   *
+   * @param renderContext RenderContext to take the FBO from
+   */
+  public void free(RenderContext renderContext) {
+    // do nothing on default
+  }
+
   protected FrameBuffer processShaders(
       RenderContext renderContext, TextureRegion region, ShaderList shaders, PositionComponent pc) {
     // --- 1. Calculate FBO Size and Obtain Buffers ---

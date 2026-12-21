@@ -45,6 +45,11 @@ public class BaseRenderPass extends RenderPass {
     renderContext.setBaseFbo(base);
   }
 
+  @Override
+  public void free(RenderContext renderContext) {
+    renderContext.FBO_POOL().free(renderContext.baseFbo());
+  }
+
   /**
    * Draws the bases of the drawn entities for the light pass, see {@link
    * AtmosphereRenderer#beginBases}. Entities behind the level are hidden by it.

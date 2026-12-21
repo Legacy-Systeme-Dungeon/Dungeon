@@ -425,6 +425,7 @@ public final class DrawSystem extends System implements Disposable {
     );
 
     renderingPipeline.execute();
+    renderingPipeline.freeAll();
 
     shadersActiveLastFrame = shadersActiveLastFrameCounter.getCount();
   }
