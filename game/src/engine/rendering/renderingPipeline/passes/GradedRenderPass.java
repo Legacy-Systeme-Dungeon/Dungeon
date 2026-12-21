@@ -33,7 +33,8 @@ public class GradedRenderPass extends RenderPass {
 
     renderContext.setGradedFbo(graded);
 
-    renderContext.emissive().ifPresent(renderContext.FBO_POOL()::free);
-    renderContext.FBO_POOL().free(renderContext.baseFbo());
+    // Cleanup done by the respective render passes
+//    renderContext.emissive().ifPresent(renderContext.FBO_POOL()::free);
+//    renderContext.FBO_POOL().free(renderContext.baseFbo());
   }
 }

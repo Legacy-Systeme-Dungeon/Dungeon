@@ -119,14 +119,14 @@ public class LegacyRenderPass extends RenderPass {
 //    FrameBuffer bases =
 //      drawToIntermediateFbo(renderContext, () -> drawBases(renderContext,  renderContext.drawn()), null, sceneWidth, sceneHeight);
 
-    FrameBuffer graded = renderContext.atmosphereRenderer().grade(renderContext.fboA(), renderContext.emissive(), renderContext.baseFbo(), renderContext.batch());
+//    FrameBuffer graded = renderContext.atmosphereRenderer().grade(renderContext.fboA(), renderContext.emissive(), renderContext.baseFbo(), renderContext.batch());
 
 //    renderContext.emissive().ifPresent(renderContext.FBO_POOL()::free);
 //    renderContext.FBO_POOL().free(renderContext.baseFbo());
     // drawOverlays(renderContext, graded, renderContext.drawn());
 
     FrameBuffer finalFbo =
-      applyShadersAndCompose(renderContext, graded, renderContext.fboB(), renderContext.sceneShaders(), sceneWidth, sceneHeight);
+      applyShadersAndCompose(renderContext, renderContext.gradedFbo(), renderContext.fboB(), renderContext.sceneShaders(), sceneWidth, sceneHeight);
 
     Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
     renderContext.atmosphereRenderer().present(finalFbo, renderContext.batch());
