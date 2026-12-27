@@ -5,11 +5,9 @@ import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.FrameBuffer;
-import engine.Entity;
 import engine.Game;
 import engine.System;
 import engine.game.ECSManagement;
-import engine.rendering.Atmosphere;
 import engine.rendering.AtmosphereRenderer;
 import engine.utils.components.draw.FrameBufferPool;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,9 +16,7 @@ import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.Collection;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
