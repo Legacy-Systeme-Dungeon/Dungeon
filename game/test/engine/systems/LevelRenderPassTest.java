@@ -125,7 +125,7 @@ public class LevelRenderPassTest {
 
   @Test
   void shouldCallLevelFboGetColorBufferTextureTwice() throws Exception {
-    when(mockedPool.obtain(anyInt(), anyInt())).thenReturn(sceneFboAMock, sceneFboBMock, levelFboAMock, levelFboBMock);
+    when(mockedPool.obtain(anyInt(), anyInt())).thenReturn(sceneFboAMock, sceneFboBMock, levelFboAMock, levelFboBMock, basesFboAMock, basesFboBMock);
 
     FrameBuffer expectedLevelFbo = mock(FrameBuffer.class);
     Texture expectedTexture = mock(Texture.class);
@@ -141,7 +141,7 @@ public class LevelRenderPassTest {
 
   @Test
   void shouldFreeUsedLevelFrameBuffer() throws Exception {
-    when(mockedPool.obtain(anyInt(), anyInt())).thenReturn(sceneFboAMock, sceneFboBMock, levelFboAMock, levelFboBMock);
+    when(mockedPool.obtain(anyInt(), anyInt())).thenReturn(sceneFboAMock, sceneFboBMock, levelFboAMock, levelFboBMock, basesFboAMock, basesFboBMock);
 
     FrameBuffer expectedLevelFbo = mock(FrameBuffer.class);
     Texture expectedTexture = mock(Texture.class);
