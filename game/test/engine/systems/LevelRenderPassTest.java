@@ -132,4 +132,20 @@ public class LevelRenderPassTest {
 
     verify(levelFboAMock, times(2)).getColorBufferTexture();
   }
+
+  @Test
+  void shouldFreeUsedLevelFrameBuffer() throws Exception {
+    when(mockedPool.obtain(anyInt(), anyInt())).thenReturn(sceneFboAMock, sceneFboBMock, levelFboAMock, levelFboBMock);
+
+    FrameBuffer expectedLevelFbo = mock(FrameBuffer.class);
+    Texture expectedTexture = mock(Texture.class);
+
+    when(expectedLevelFbo.getColorBufferTexture())
+      .thenReturn(expectedTexture);
+
+    drawSystem.execute();
+    drawSystem.render(0.016f);
+
+    verify(mockedPool).free(levelFboAMock);
+  }
 }
