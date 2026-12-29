@@ -166,12 +166,6 @@ public class LevelRenderPassTest {
   void shouldCallLevelFboGetColorBufferTextureTwice() throws Exception {
     when(mockedPool.obtain(anyInt(), anyInt())).thenReturn(sceneFboAMock, sceneFboBMock, levelFboAMock, levelFboBMock, basesFboAMock, basesFboBMock);
 
-    FrameBuffer expectedLevelFbo = mock(FrameBuffer.class);
-    Texture expectedTexture = mock(Texture.class);
-
-    when(expectedLevelFbo.getColorBufferTexture())
-      .thenReturn(expectedTexture);
-
     drawSystem.execute();
     drawSystem.render(0.016f);
 
@@ -182,12 +176,6 @@ public class LevelRenderPassTest {
   void shouldFreeUsedLevelFrameBuffer() throws Exception {
     when(mockedPool.obtain(anyInt(), anyInt())).thenReturn(sceneFboAMock, sceneFboBMock, levelFboAMock, levelFboBMock, basesFboAMock, basesFboBMock);
 
-    FrameBuffer expectedLevelFbo = mock(FrameBuffer.class);
-    Texture expectedTexture = mock(Texture.class);
-
-    when(expectedLevelFbo.getColorBufferTexture())
-      .thenReturn(expectedTexture);
-
     drawSystem.execute();
     drawSystem.render(0.016f);
 
@@ -197,12 +185,6 @@ public class LevelRenderPassTest {
   @Test
   void shouldFreeUnusedLevelFrameBuffer() throws Exception {
     when(mockedPool.obtain(anyInt(), anyInt())).thenReturn(sceneFboAMock, sceneFboBMock, levelFboAMock, levelFboBMock, basesFboAMock, basesFboBMock);
-
-    FrameBuffer expectedLevelFbo = mock(FrameBuffer.class);
-    Texture expectedTexture = mock(Texture.class);
-
-    when(expectedLevelFbo.getColorBufferTexture())
-      .thenReturn(expectedTexture);
 
     drawSystem.execute();
     drawSystem.render(0.016f);
@@ -232,12 +214,6 @@ public class LevelRenderPassTest {
     when(fboSpriteBatchMock.getShader()).thenReturn(shaderProgramMock);
     cursorUtilsMock.when(CursorUtils::positionInWorld).thenReturn(new Point(10,10));
     when(cameraMock.project(any())).thenReturn(new Vector3(point.x(), point.y(), 0));
-
-    FrameBuffer expectedLevelFbo = mock(FrameBuffer.class);
-    Texture expectedTexture = mock(Texture.class);
-
-    when(expectedLevelFbo.getColorBufferTexture())
-      .thenReturn(expectedTexture);
 
     drawSystem.execute();
     drawSystem.render(0.016f);
