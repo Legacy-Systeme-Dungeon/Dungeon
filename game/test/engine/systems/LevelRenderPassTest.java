@@ -2,14 +2,22 @@ package engine.systems;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.FrameBuffer;
+import com.badlogic.gdx.graphics.glutils.ShaderProgram;
+import com.badlogic.gdx.math.Vector3;
 import engine.Game;
 import engine.System;
 import engine.game.ECSManagement;
+import engine.input.CursorUtils;
 import engine.rendering.AtmosphereRenderer;
+import engine.utils.Point;
+import engine.utils.Rectangle;
 import engine.utils.components.draw.FrameBufferPool;
+import engine.utils.components.draw.shader.AbstractShader;
+import engine.utils.components.draw.shader.ShaderList;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
@@ -17,6 +25,7 @@ import org.mockito.Mockito;
 
 import java.lang.reflect.Field;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -39,10 +48,17 @@ public class LevelRenderPassTest {
   private Texture textureMock;
   private GL20 gl20Mock;
   private SpriteBatch spriteBatchMock;
+  private SpriteBatch fboSpriteBatchMock;
   private MockedStatic<ECSManagement> ecsManagementMock;
   private engine.System systemMock;
   private Map mapMock;
   private Collection<System> collectionMock;
+  private ShaderList levelShadersMock;
+  private AbstractShader shaderMock1;
+  private AbstractShader shaderMock2;
+  private MockedStatic<CameraSystem> cameraSystemMock;
+  private OrthographicCamera cameraMock;
+
   @BeforeEach
   void setup() throws Exception {
     ecsManagementMock = Mockito.mockStatic(ECSManagement.class);
@@ -87,6 +103,12 @@ public class LevelRenderPassTest {
 
     //SpriteBatches
     spriteBatchMock = mock(SpriteBatch.class);
+    fboSpriteBatchMock = mock(SpriteBatch.class);
+
+    Field fboSpriteBatchField = DrawSystem.class.getDeclaredField("FBO_BATCH");
+    fboSpriteBatchField.setAccessible(true);
+
+    fboSpriteBatchField.set(drawSystem, fboSpriteBatchMock);
 
     //Systems
     systemMock = mock(engine.System.class);
@@ -94,6 +116,21 @@ public class LevelRenderPassTest {
 
     //Collections
     collectionMock = mock(Collection.class);
+
+    //Shaders
+    Field levelShadersField = DrawSystem.class.getDeclaredField("levelShaders");
+    levelShadersField.setAccessible(true);
+
+    levelShadersMock = mock(ShaderList.class);
+
+    levelShadersField.set(drawSystem, levelShadersMock);
+
+    shaderMock1 = mock(AbstractShader.class);
+    shaderMock2 = mock(AbstractShader.class);
+
+    //Cameras
+    cameraSystemMock = Mockito.mockStatic(CameraSystem.class);
+    cameraMock = mock(OrthographicCamera.class);
 
     gameMock.when(Game::windowWidth).thenReturn(1000);
     gameMock.when(Game::windowHeight).thenReturn(1000);
@@ -110,6 +147,8 @@ public class LevelRenderPassTest {
     doNothing().when(textureMock).setFilter(any(), any());
 
     doNothing().when(gl20Mock).glClearColor(0f, 0f, 0f, 0f);
+
+    cameraSystemMock.when(CameraSystem::camera).thenReturn(cameraMock);
 
     drawSystemMock.when(DrawSystem::batch).thenReturn(spriteBatchMock);
     doNothing().when(spriteBatchMock).begin();
@@ -169,5 +208,40 @@ public class LevelRenderPassTest {
     drawSystem.render(0.016f);
 
     verify(mockedPool).free(levelFboBMock);
+  }
+
+  @Test
+  void shouldUseFboBWhenShadersAreEnabledAndOneShaderPassIsExecuted() {
+    when(mockedPool.obtain(anyInt(), anyInt())).thenReturn(sceneFboAMock, sceneFboBMock, levelFboAMock, levelFboBMock, basesFboAMock, basesFboBMock);
+
+    when(levelShadersMock.hasEnabledShaders()).thenReturn(true);
+    when(levelShadersMock.getEnabledSorted()).thenReturn(List.of(shaderMock1));
+
+    cameraSystemMock.when(CameraSystem::getCameraWorldBounds).thenReturn(new Rectangle(100, 100, 10, 10));
+    when(shaderMock1.worldBounds()).thenReturn(new Rectangle(100,100,10,10));
+    doNothing().when(shaderMock1).unbind(any());
+
+    doNothing().when(fboSpriteBatchMock).begin();
+    doNothing().when(fboSpriteBatchMock).setProjectionMatrix(any());
+    doNothing().when(fboSpriteBatchMock).end();
+
+    ShaderProgram shaderProgramMock = mock(ShaderProgram.class);
+    MockedStatic<CursorUtils> cursorUtilsMock = Mockito.mockStatic(CursorUtils.class);
+    Point point = new Point(10,10);
+
+    when(fboSpriteBatchMock.getShader()).thenReturn(shaderProgramMock);
+    cursorUtilsMock.when(CursorUtils::positionInWorld).thenReturn(new Point(10,10));
+    when(cameraMock.project(any())).thenReturn(new Vector3(point.x(), point.y(), 0));
+
+    FrameBuffer expectedLevelFbo = mock(FrameBuffer.class);
+    Texture expectedTexture = mock(Texture.class);
+
+    when(expectedLevelFbo.getColorBufferTexture())
+      .thenReturn(expectedTexture);
+
+    drawSystem.execute();
+    drawSystem.render(0.016f);
+
+    verify(levelFboBMock, times(2)).getColorBufferTexture();
   }
 }
