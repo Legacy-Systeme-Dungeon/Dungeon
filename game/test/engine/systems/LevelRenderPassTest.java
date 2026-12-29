@@ -220,4 +220,35 @@ public class LevelRenderPassTest {
 
     verify(levelFboBMock, times(2)).getColorBufferTexture();
   }
+
+  @Test
+  void shouldUseFboAWhenShadersAreEnabledAndTwoShaderPassesAreExecuted() {
+    when(mockedPool.obtain(anyInt(), anyInt())).thenReturn(sceneFboAMock, sceneFboBMock, levelFboAMock, levelFboBMock, basesFboAMock, basesFboBMock);
+
+    when(levelShadersMock.hasEnabledShaders()).thenReturn(true);
+    when(levelShadersMock.getEnabledSorted()).thenReturn(List.of(shaderMock1, shaderMock2));
+
+    cameraSystemMock.when(CameraSystem::getCameraWorldBounds).thenReturn(new Rectangle(100, 100, 10, 10));
+    when(shaderMock1.worldBounds()).thenReturn(new Rectangle(100,100,10,10));
+    when(shaderMock2.worldBounds()).thenReturn(new Rectangle(100,100,10,10));
+    doNothing().when(shaderMock1).unbind(any());
+    doNothing().when(shaderMock2).unbind(any());
+
+    doNothing().when(fboSpriteBatchMock).begin();
+    doNothing().when(fboSpriteBatchMock).setProjectionMatrix(any());
+    doNothing().when(fboSpriteBatchMock).end();
+
+    ShaderProgram shaderProgramMock = mock(ShaderProgram.class);
+    MockedStatic<CursorUtils> cursorUtilsMock = Mockito.mockStatic(CursorUtils.class);
+    Point point = new Point(10,10);
+
+    when(fboSpriteBatchMock.getShader()).thenReturn(shaderProgramMock);
+    cursorUtilsMock.when(CursorUtils::positionInWorld).thenReturn(new Point(10,10));
+    when(cameraMock.project(any())).thenReturn(new Vector3(point.x(), point.y(), 0));
+
+    drawSystem.execute();
+    drawSystem.render(0.016f);
+
+    verify(levelFboAMock, times(3)).getColorBufferTexture();
+  }
 }
