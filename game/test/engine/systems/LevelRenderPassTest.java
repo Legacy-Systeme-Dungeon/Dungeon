@@ -251,4 +251,16 @@ public class LevelRenderPassTest {
 
     verify(levelFboAMock, times(3)).getColorBufferTexture();
   }
+
+  @Test
+  void shouldCallDrawLevelWhenDrawToIntermediateFbo() {
+    when(mockedPool.obtain(anyInt(), anyInt())).thenReturn(sceneFboAMock, sceneFboBMock, levelFboAMock, levelFboBMock, basesFboAMock, basesFboBMock);
+
+    drawSystem.execute();
+    drawSystem.render(0.016f);
+
+    verify(atmosphereMock).drawFloor(spriteBatchMock);
+    verify(atmosphereMock).drawGroundParticles(spriteBatchMock);
+    verify(atmosphereMock).drawWalls(eq(spriteBatchMock), anyFloat());
+  }
 }
