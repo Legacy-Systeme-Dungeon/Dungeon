@@ -37,6 +37,7 @@ public class LevelRenderPassTest {
   private DrawSystem drawSystem;
   private MockedStatic<DrawSystem> drawSystemMock;
   private MockedStatic<Game> gameMock;
+  private AtmosphereRenderer originalAtmosphere;
   private AtmosphereRenderer atmosphereMock;
   private FrameBuffer sceneFboAMock;
   private FrameBuffer sceneFboBMock;
@@ -49,11 +50,13 @@ public class LevelRenderPassTest {
   private Texture textureMock;
   private GL20 gl20Mock;
   private SpriteBatch spriteBatchMock;
+  private SpriteBatch originalFboSpriteBatch;
   private SpriteBatch fboSpriteBatchMock;
   private MockedStatic<ECSManagement> ecsManagementMock;
   private engine.System systemMock;
   private Map mapMock;
   private Collection<System> collectionMock;
+  private ShaderList originalLevelShaders;
   private ShaderList levelShadersMock;
   private AbstractShader shaderMock1;
   private AbstractShader shaderMock2;
@@ -73,6 +76,8 @@ public class LevelRenderPassTest {
 
     Field atmosphereField = DrawSystem.class.getDeclaredField("atmosphere");
     atmosphereField.setAccessible(true);
+
+    originalAtmosphere = (AtmosphereRenderer) atmosphereField.get(drawSystem);
 
     atmosphereField.set(drawSystem, atmosphereMock);
 
@@ -109,6 +114,8 @@ public class LevelRenderPassTest {
     Field fboSpriteBatchField = DrawSystem.class.getDeclaredField("FBO_BATCH");
     fboSpriteBatchField.setAccessible(true);
 
+    originalFboSpriteBatch = (SpriteBatch) fboSpriteBatchField.get(drawSystem);
+
     fboSpriteBatchField.set(drawSystem, fboSpriteBatchMock);
 
     //Systems
@@ -121,6 +128,8 @@ public class LevelRenderPassTest {
     //Shaders
     Field levelShadersField = DrawSystem.class.getDeclaredField("levelShaders");
     levelShadersField.setAccessible(true);
+
+    originalLevelShaders = (ShaderList) levelShadersField.get(drawSystem);
 
     levelShadersMock = mock(ShaderList.class);
 
@@ -166,11 +175,28 @@ public class LevelRenderPassTest {
   }
 
   @AfterEach
-  void teardown() {
+  void teardown() throws Exception{
     ecsManagementMock.close();
     drawSystemMock.close();
     gameMock.close();
     cameraSystemMock.close();
+
+    //Reflections Reset
+    Field atmosphereField = DrawSystem.class.getDeclaredField("FBO_POOL");
+    atmosphereField.setAccessible(true);
+    atmosphereField.set(drawSystem, originalAtmosphere);
+
+    Field poolField = DrawSystem.class.getDeclaredField("FBO_POOL");
+    poolField.setAccessible(true);
+    poolField.set(drawSystem, originalPool);
+
+    Field levelShadersField = DrawSystem.class.getDeclaredField("FBO_POOL");
+    levelShadersField.setAccessible(true);
+    levelShadersField.set(drawSystem, originalLevelShaders);
+
+    Field fboSpriteBatchField = DrawSystem.class.getDeclaredField("FBO_POOL");
+    fboSpriteBatchField.setAccessible(true);
+    fboSpriteBatchField.set(drawSystem, originalFboSpriteBatch);
   }
 
   @Test
