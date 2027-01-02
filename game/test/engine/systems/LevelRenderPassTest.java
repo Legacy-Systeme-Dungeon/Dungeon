@@ -222,6 +222,8 @@ public class LevelRenderPassTest {
     drawSystem.render(0.016f);
 
     verify(levelFboBMock, times(2)).getColorBufferTexture();
+
+    cursorUtilsMock.close();
   }
 
   @Test
@@ -251,6 +253,8 @@ public class LevelRenderPassTest {
     drawSystem.render(0.016f);
 
     verify(levelFboAMock, times(3)).getColorBufferTexture();
+
+    cursorUtilsMock.close();
   }
 
   @Test
