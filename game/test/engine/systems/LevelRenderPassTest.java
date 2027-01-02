@@ -322,7 +322,7 @@ public class LevelRenderPassTest {
     drawSystem.execute();
     drawSystem.render(0.016f);
 
-    verify(levelFboAMock.getColorBufferTexture(), times(2));
+    verify(levelFboAMock, times(2)).getColorBufferTexture();
   }
 
   @Test
