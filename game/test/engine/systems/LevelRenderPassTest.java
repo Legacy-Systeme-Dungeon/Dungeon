@@ -18,6 +18,7 @@ import engine.utils.Rectangle;
 import engine.utils.components.draw.FrameBufferPool;
 import engine.utils.components.draw.shader.AbstractShader;
 import engine.utils.components.draw.shader.ShaderList;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
@@ -162,6 +163,14 @@ public class LevelRenderPassTest {
     when(mapMock.values()).thenReturn(collectionMock);
     ecsManagementMock.when(() -> ECSManagement.add(any(engine.System.class)))
       .thenReturn(Optional.empty());
+  }
+
+  @AfterEach
+  void teardown() {
+    ecsManagementMock.close();
+    drawSystemMock.close();
+    gameMock.close();
+    cameraSystemMock.close();
   }
 
   @Test
