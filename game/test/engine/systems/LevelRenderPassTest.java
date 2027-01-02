@@ -137,6 +137,8 @@ public class LevelRenderPassTest {
 
     doNothing().when(atmosphereMock).beginFrame(anyInt(), anyInt(), anyFloat(), anyFloat());
 
+    when(mockedPool.obtain(anyInt(), anyInt())).thenReturn(sceneFboAMock, sceneFboBMock, levelFboAMock, levelFboBMock, basesFboAMock, basesFboBMock);
+
     when(sceneFboAMock.getColorBufferTexture()).thenReturn(textureMock);
     when(sceneFboBMock.getColorBufferTexture()).thenReturn(textureMock);
     when(levelFboAMock.getColorBufferTexture()).thenReturn(textureMock);
@@ -164,8 +166,6 @@ public class LevelRenderPassTest {
 
   @Test
   void shouldCallLevelFboGetColorBufferTextureTwice() throws Exception {
-    when(mockedPool.obtain(anyInt(), anyInt())).thenReturn(sceneFboAMock, sceneFboBMock, levelFboAMock, levelFboBMock, basesFboAMock, basesFboBMock);
-
     drawSystem.execute();
     drawSystem.render(0.016f);
 
@@ -174,8 +174,6 @@ public class LevelRenderPassTest {
 
   @Test
   void shouldFreeUsedLevelFrameBuffer() throws Exception {
-    when(mockedPool.obtain(anyInt(), anyInt())).thenReturn(sceneFboAMock, sceneFboBMock, levelFboAMock, levelFboBMock, basesFboAMock, basesFboBMock);
-
     drawSystem.execute();
     drawSystem.render(0.016f);
 
@@ -184,8 +182,6 @@ public class LevelRenderPassTest {
 
   @Test
   void shouldFreeUnusedLevelFrameBuffer() throws Exception {
-    when(mockedPool.obtain(anyInt(), anyInt())).thenReturn(sceneFboAMock, sceneFboBMock, levelFboAMock, levelFboBMock, basesFboAMock, basesFboBMock);
-
     drawSystem.execute();
     drawSystem.render(0.016f);
 
@@ -194,8 +190,6 @@ public class LevelRenderPassTest {
 
   @Test
   void shouldUseFboBWhenShadersAreEnabledAndOneShaderPassIsExecuted() {
-    when(mockedPool.obtain(anyInt(), anyInt())).thenReturn(sceneFboAMock, sceneFboBMock, levelFboAMock, levelFboBMock, basesFboAMock, basesFboBMock);
-
     when(levelShadersMock.hasEnabledShaders()).thenReturn(true);
     when(levelShadersMock.getEnabledSorted()).thenReturn(List.of(shaderMock1));
 
@@ -223,8 +217,6 @@ public class LevelRenderPassTest {
 
   @Test
   void shouldUseFboAWhenShadersAreEnabledAndTwoShaderPassesAreExecuted() {
-    when(mockedPool.obtain(anyInt(), anyInt())).thenReturn(sceneFboAMock, sceneFboBMock, levelFboAMock, levelFboBMock, basesFboAMock, basesFboBMock);
-
     when(levelShadersMock.hasEnabledShaders()).thenReturn(true);
     when(levelShadersMock.getEnabledSorted()).thenReturn(List.of(shaderMock1, shaderMock2));
 
@@ -254,8 +246,6 @@ public class LevelRenderPassTest {
 
   @Test
   void shouldCallDrawLevelWhenDrawToIntermediateFbo() {
-    when(mockedPool.obtain(anyInt(), anyInt())).thenReturn(sceneFboAMock, sceneFboBMock, levelFboAMock, levelFboBMock, basesFboAMock, basesFboBMock);
-
     drawSystem.execute();
     drawSystem.render(0.016f);
 
