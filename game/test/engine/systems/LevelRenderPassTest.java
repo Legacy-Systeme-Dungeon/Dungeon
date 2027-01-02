@@ -209,7 +209,7 @@ public class LevelRenderPassTest {
   }
 
   @Test
-  void shouldCallLevelFboGetColorBufferTextureTwice() throws Exception {
+  void shouldUseFboAWhenShadersNotEnabled() throws Exception {
     drawSystem.execute();
     drawSystem.render(0.016f);
 
