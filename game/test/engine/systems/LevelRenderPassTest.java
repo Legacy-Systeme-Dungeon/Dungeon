@@ -182,7 +182,7 @@ public class LevelRenderPassTest {
     cameraSystemMock.close();
 
     //Reflections Reset
-    Field atmosphereField = DrawSystem.class.getDeclaredField("FBO_POOL");
+    Field atmosphereField = DrawSystem.class.getDeclaredField("atmosphere");
     atmosphereField.setAccessible(true);
     atmosphereField.set(drawSystem, originalAtmosphere);
 
@@ -190,11 +190,11 @@ public class LevelRenderPassTest {
     poolField.setAccessible(true);
     poolField.set(drawSystem, originalPool);
 
-    Field levelShadersField = DrawSystem.class.getDeclaredField("FBO_POOL");
+    Field levelShadersField = DrawSystem.class.getDeclaredField("levelShaders");
     levelShadersField.setAccessible(true);
     levelShadersField.set(drawSystem, originalLevelShaders);
 
-    Field fboSpriteBatchField = DrawSystem.class.getDeclaredField("FBO_POOL");
+    Field fboSpriteBatchField = DrawSystem.class.getDeclaredField("FBO_BATCH");
     fboSpriteBatchField.setAccessible(true);
     fboSpriteBatchField.set(drawSystem, originalFboSpriteBatch);
   }
