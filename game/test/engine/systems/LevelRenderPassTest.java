@@ -63,6 +63,7 @@ public class LevelRenderPassTest {
   private AbstractShader shaderMock2;
   private MockedStatic<CameraSystem> cameraSystemMock;
   private OrthographicCamera cameraMock;
+  private MockedStatic<CursorUtils> cursorUtilsMock;
 
   @BeforeEach
   void setup() throws Exception {
@@ -140,6 +141,9 @@ public class LevelRenderPassTest {
     shaderMock1 = mock(AbstractShader.class);
     shaderMock2 = mock(AbstractShader.class);
 
+    //CursorUtils
+    cursorUtilsMock = Mockito.mockStatic(CursorUtils.class);
+
     //Cameras
     cameraSystemMock = Mockito.mockStatic(CameraSystem.class);
     cameraMock = mock(OrthographicCamera.class);
@@ -182,6 +186,7 @@ public class LevelRenderPassTest {
     drawSystemMock.close();
     gameMock.close();
     cameraSystemMock.close();
+    cursorUtilsMock.close();
 
     Gdx.gl = originalGl20;
 
@@ -241,7 +246,6 @@ public class LevelRenderPassTest {
     doNothing().when(fboSpriteBatchMock).end();
 
     ShaderProgram shaderProgramMock = mock(ShaderProgram.class);
-    MockedStatic<CursorUtils> cursorUtilsMock = Mockito.mockStatic(CursorUtils.class);
     Point point = new Point(10,10);
 
     when(fboSpriteBatchMock.getShader()).thenReturn(shaderProgramMock);
@@ -252,8 +256,6 @@ public class LevelRenderPassTest {
     drawSystem.render(0.016f);
 
     verify(levelFboBMock, times(2)).getColorBufferTexture();
-
-    cursorUtilsMock.close();
   }
 
   @Test
@@ -272,7 +274,6 @@ public class LevelRenderPassTest {
     doNothing().when(fboSpriteBatchMock).end();
 
     ShaderProgram shaderProgramMock = mock(ShaderProgram.class);
-    MockedStatic<CursorUtils> cursorUtilsMock = Mockito.mockStatic(CursorUtils.class);
     Point point = new Point(10,10);
 
     when(fboSpriteBatchMock.getShader()).thenReturn(shaderProgramMock);
@@ -283,8 +284,6 @@ public class LevelRenderPassTest {
     drawSystem.render(0.016f);
 
     verify(levelFboAMock, times(3)).getColorBufferTexture();
-
-    cursorUtilsMock.close();
   }
 
   @Test
@@ -303,7 +302,6 @@ public class LevelRenderPassTest {
     doNothing().when(fboSpriteBatchMock).end();
 
     ShaderProgram shaderProgramMock = mock(ShaderProgram.class);
-    MockedStatic<CursorUtils> cursorUtilsMock = Mockito.mockStatic(CursorUtils.class);
     Point point = new Point(10,10);
 
     when(fboSpriteBatchMock.getShader()).thenReturn(shaderProgramMock);
@@ -314,8 +312,6 @@ public class LevelRenderPassTest {
     drawSystem.render(0.016f);
 
     verify(levelFboAMock, times(3)).getColorBufferTexture();
-
-    cursorUtilsMock.close();
   }
 
   @Test
