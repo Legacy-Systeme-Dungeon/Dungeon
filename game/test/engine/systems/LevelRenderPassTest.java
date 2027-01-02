@@ -289,6 +289,17 @@ public class LevelRenderPassTest {
   }
 
   @Test
+  void shouldUseFboAWhenShadersEnabledAndShaderListEmpty() {
+    when(levelShadersMock.hasEnabledShaders()).thenReturn(true);
+    when(levelShadersMock.getEnabledSorted()).thenReturn(List.of());
+
+    drawSystem.execute();
+    drawSystem.render(0.016f);
+
+    verify(levelFboAMock.getColorBufferTexture(), times(2));
+  }
+
+  @Test
   void shouldCallDrawLevelWhenDrawToIntermediateFbo() {
     drawSystem.execute();
     drawSystem.render(0.016f);
