@@ -48,6 +48,7 @@ public class LevelRenderPassTest {
   private FrameBufferPool originalPool;
   private FrameBufferPool mockedPool;
   private Texture textureMock;
+  private GL20 originalGl20;
   private GL20 gl20Mock;
   private SpriteBatch spriteBatchMock;
   private SpriteBatch originalFboSpriteBatch;
@@ -104,6 +105,7 @@ public class LevelRenderPassTest {
     textureMock = mock(Texture.class);
 
     //GL20s
+    originalGl20 = Gdx.gl;
     gl20Mock = mock(GL20.class);
     Gdx.gl = gl20Mock;
 
@@ -180,6 +182,8 @@ public class LevelRenderPassTest {
     drawSystemMock.close();
     gameMock.close();
     cameraSystemMock.close();
+
+    Gdx.gl = originalGl20;
 
     //Reflections Reset
     Field atmosphereField = DrawSystem.class.getDeclaredField("atmosphere");
